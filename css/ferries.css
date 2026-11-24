@@ -2556,7 +2556,8 @@ body.fh-static .fh-strip-d {
   font: inherit; font-size: 12px; cursor: pointer; color: inherit;
 }
 .fh-stop-chip:hover { border-style: solid; }
-.fh-stop-sel { margin-left: 4px; max-width: 9rem; font: inherit; font-size: 12px; }
+.fh-stop-sel { margin-left: 4px; width: 5.5rem; font: inherit; font-size: 11px; }
+.fh-pick-td { white-space: nowrap; }
 @media (pointer: coarse) {
   .fh-act, .fh-stop-chip, .seg-btn, .ghost, .ghost-dark { min-height: 44px; }
 }
@@ -2567,11 +2568,12 @@ body.fh-static .fh-strip-d {
 .fh-ret-sugg p { width: 100%; margin: 0; }
 .fh-month-prices { margin-top: 14px; }
 .fh-month-prices > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
-.fh-credit { margin: 0; font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; }
+.fh-credit { margin: 0; font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; color: rgba(232, 244, 242, 0.8); }
+.fh-credit .muted, .fh-credit .rk-stamp { color: inherit; opacity: 1; }
 .fh-credit a { color: inherit; }
 .fh-now-btn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 .fh-apps { margin-left: auto; display: inline-flex; align-items: center; }
-.app-nav .rk-apps > summary { color: inherit; }
+.app-nav .rk-apps > summary { color: #e8f4f2; }
 .fh-board-btn { width: 100%; margin-top: 8px; }
 
 .fh-compact-bar { display: none; }
