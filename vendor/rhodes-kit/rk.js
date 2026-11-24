@@ -93,7 +93,14 @@
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   RK.transition = function (fn) {
     if (!reduce && document.startViewTransition) {
-      try { document.startViewTransition(fn); return; } catch (e) { /* fall through */ }
+      try {
+        var t = document.startViewTransition(fn);
+        // A newer transition skips this one; that is expected, not an error.
+        if (t && t.finished) t.finished.catch(function () {});
+        if (t && t.ready) t.ready.catch(function () {});
+        if (t && t.updateCallbackDone) t.updateCallbackDone.catch(function () {});
+        return;
+      } catch (e) { /* fall through */ }
     }
     fn();
   };
