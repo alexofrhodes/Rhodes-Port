@@ -4,20 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0a3d4a" />
-    <title>Ferryhopper planner — Rhodes Port Tracker</title>
-    <link rel="icon" href="./icons/icon-32.png?v=33" type="image/png" sizes="32x32" />
-    <link rel="icon" href="./icons/icon-16.png?v=33" type="image/png" sizes="16x16" />
-    <link rel="shortcut icon" href="./icons/icon.ico?v=33" />
-    <link rel="icon" href="./icons/icon.svg?v=33" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="./icons/icon-192.png?v=33" />
+    <title>Rhodes Ferries — Rhodes Port Tracker</title>
+    <link rel="icon" href="./icons/icon-32.png?v=8032f294" type="image/png" sizes="32x32" />
+    <link rel="icon" href="./icons/icon-16.png?v=8c94c155" type="image/png" sizes="16x16" />
+    <link rel="shortcut icon" href="./icons/icon.ico?v=5e9e56a6" />
+    <link rel="icon" href="./icons/icon.svg?v=7dadf276" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png?v=95d62599" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./css/styles.css?v=33" />
-    <link rel="stylesheet" href="./css/ferries.css?v=33" />
+    <link rel="stylesheet" href="./vendor/rhodes-kit/rk.css?v=7051c0ef" />
+    <script src="./vendor/rhodes-kit/rk.js?v=bbbfeab8"></script>
+    <link rel="stylesheet" href="./css/styles.css?v=f333cffb" />
+    <link rel="stylesheet" href="./css/ferries.css?v=3a1ee4af" />
   </head>
   <body class="fh-page fh-sidebar-left">
     <div class="atmosphere" aria-hidden="true"></div>
     <div class="app-shell">
     <nav class="app-nav no-print" aria-label="Tools">
+      <span id="fh-apps" class="fh-apps"></span>
       <a href="./ferries.html" aria-current="page">Ferries</a>
       <a href="./ports.html">Ports</a>
       <a href="./live.html" data-nav-live>Live</a>
@@ -27,17 +30,23 @@
     <header class="top fh-top">
       <div class="fh-strip fh-strip-a">
         <div class="brand-block">
-          <img class="brand-mark" src="./icons/icon-32.png?v=33" width="32" height="32" alt="" />
+          <img class="brand-mark" src="./icons/icon-32.png?v=8032f294" width="32" height="32" alt="" />
           <div class="brand-text">
-            <h1>Ferryhopper planner</h1>
+            <h1>Rhodes Ferries</h1>
             <p id="fh-status" class="status index-count" aria-live="polite">Ready</p>
+            <p class="fh-credit"><span id="fh-updated" class="rk-stamp" hidden></span> <span class="muted">Schedules: <a href="https://www.ferryhopper.com/" target="_blank" rel="noopener">Ferryhopper</a></span></p>
           </div>
         </div>
         <button type="button" id="fh-filters-toggle" class="ghost fh-filters-btn fh-mobile-only" aria-expanded="false" aria-controls="fh-filters">
           Filters <span id="fh-filters-badge" class="fh-filters-badge" hidden></span>
         </button>
       </div>
-      <div class="controls fh-controls">
+      <div class="fh-compact-bar">
+        <button type="button" id="fh-compact-toggle" class="ghost fh-compact-toggle" aria-expanded="false" aria-controls="fh-controls-panel">
+          <span id="fh-compact-label">Today · Agenda</span> <span aria-hidden="true">▾</span>
+        </button>
+      </div>
+      <div class="controls fh-controls" id="fh-controls-panel">
         <div class="fh-ctrl-row fh-ctrl-range fh-strip-b" role="group" aria-label="When">
           <span class="fh-ctrl-tag">When</span>
           <div class="fh-dates">
@@ -52,6 +61,7 @@
             <button type="button" id="fh-next" class="ghost" title="Next">›</button>
           </div>
           <div class="fh-quick" role="group" aria-label="Quick range">
+            <button type="button" id="fh-now" class="ghost fh-now-btn" aria-pressed="false" title="Today from the current time; refreshes itself">Now</button>
             <button type="button" id="fh-today" class="ghost" title="Jump to today">Today</button>
             <button type="button" id="fh-this-week" class="ghost" title="This week as Agenda (Mon–Sun)">This week</button>
             <button type="button" id="fh-this-month" class="ghost" title="This month as Agenda (1st–last)">This month</button>
@@ -110,6 +120,11 @@
         <div class="fh-side-body">
         <div class="fh-tab-panel" id="fh-panel-display" role="tabpanel" aria-labelledby="fh-tab-display" hidden>
           <section class="fh-filter-sec fh-filter-display">
+            <div class="fh-filter-field">
+              <span class="fh-panel-pos-label">Theme</span>
+              <div id="fh-theme"></div>
+            </div>
+            <button type="button" id="fh-board-mode" class="ghost-dark fh-board-btn" aria-pressed="false" title="Large text and auto-scroll for a tablet or TV. Esc to exit.">Board mode (TV)</button>
             <label class="fh-check fh-check-dark" data-display="smart" title="When on, Display shows only controls that apply to the current view.">
               <input type="checkbox" id="fh-smart-display" checked /> Only options for this view
             </label>
@@ -257,7 +272,7 @@
     </div>
     </div>
 
-    <dialog id="fh-local-dlg" class="fh-detail-dlg">
+    <dialog id="fh-local-dlg" class="fh-detail-dlg rk-sheet">
       <form method="dialog" class="schedule-head">
         <h2>Local / tour sailing</h2>
         <button type="submit" class="ghost-dark" value="cancel">Close</button>
@@ -303,7 +318,7 @@
       </div>
     </dialog>
 
-    <dialog id="fh-detail" class="fh-detail-dlg">
+    <dialog id="fh-detail" class="fh-detail-dlg rk-sheet">
       <form method="dialog" class="schedule-head">
         <h2>Trip details</h2>
         <button type="submit" class="ghost-dark" value="cancel">Close</button>
@@ -311,7 +326,7 @@
       <pre id="fh-detail-body" class="fh-detail-body"></pre>
     </dialog>
 
-    <dialog id="fh-disrupt-dlg" class="fh-detail-dlg fh-disrupt-dlg">
+    <dialog id="fh-disrupt-dlg" class="fh-detail-dlg rk-sheet fh-disrupt-dlg">
       <form method="dialog" class="schedule-head">
         <h2 id="fh-disrupt-dlg-title">Disruptions</h2>
         <div class="fh-disrupt-dlg-actions">
@@ -323,7 +338,7 @@
       <div id="fh-disrupt-dlg-body" class="fh-disrupt-dlg-body"></div>
     </dialog>
 
-    <script type="module" src="./js/nav.js"></script>
-    <script type="module" src="./js/ferries.js?v=33"></script>
+    <script type="module" src="./js/nav.js?v=f76c58dd"></script>
+    <script type="module" src="./js/ferries.js?v=e7ef9735"></script>
   </body>
 </html>

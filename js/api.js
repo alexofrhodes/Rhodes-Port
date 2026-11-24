@@ -109,14 +109,33 @@ export async function loadDataFirst(names) {
   return null;
 }
 
+/** Month bundle: data/month_<slug>_<out|in>_<YYYY-MM>.json = { days: { 'YYYY-MM-DD': payload } }. */
+const monthBundles = new Map();
+function loadMonthBundle(origin, month, direction) {
+  const key = `${originSlug(origin)}|${direction}|${month}`;
+  if (!monthBundles.has(key)) {
+    monthBundles.set(
+      key,
+      loadDataJson(`month_${originSlug(origin)}_${direction === 'in' ? 'in' : 'out'}_${month}.json`).catch(() => null),
+    );
+  }
+  return monthBundles.get(key);
+}
+
 export async function loadDayCache(origin, day, direction = 'out') {
+  const bundle = await loadMonthBundle(origin, String(day).slice(0, 7), direction);
+  if (bundle && bundle.days && Object.prototype.hasOwnProperty.call(bundle.days, day)) {
+    return bundle.days[day];
+  }
+  return loadDayCacheFile(origin, day, direction);
+}
+
+async function loadDayCacheFile(origin, day, direction = 'out') {
   const slug = originSlug(origin);
   const names =
     direction === 'in'
       ? [`ferryhopper_in_${slug}_${day}.json`]
-      : [`ferryhopper_${slug}_${day}.json`].concat(
-          slug === 'rhodes' ? [`ferryhopper_${day}.json`] : [],
-        );
+      : [`ferryhopper_${slug}_${day}.json`];
   return loadDataFirst(names);
 }
 
@@ -213,7 +232,9 @@ export async function loadStaticSailings({
   });
   const sailings = [];
   const missing = [];
+  let updated = '';
   for (const { origin, day, direction: d, cached } of results) {
+    if (cached && cached.retrieved_at && cached.retrieved_at > updated) updated = cached.retrieved_at;
     const key = `${origin}|${day}|${d}`;
     if (cached && cached.sailings != null) {
       for (const r of cached.sailings || []) {
@@ -233,6 +254,7 @@ export async function loadStaticSailings({
     missing,
     present: [],
     static: true,
+    updated,
   };
 }
 

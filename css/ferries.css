@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap");
 
 /* Planner shell (Ferryhopper + Skyscanner) — keep layout denser than the live tracker. */
 
@@ -2527,4 +2526,78 @@ body.fh-static .fh-strip-d {
     max-width: 100%;
     white-space: normal;
   }
+}
+
+
+/* ---------- Plan 2026-11: badges, actions, compact bar, board mode ---------- */
+.fh-dir {
+  display: inline-block; font-size: 0.72em; font-weight: 700; letter-spacing: 0.04em;
+  padding: 1px 6px; border-radius: 4px; vertical-align: middle; line-height: 1.5;
+}
+.fh-dir-dep { background: #0f766e; color: #fff; }
+.fh-dir-arr { background: #c45c26; color: #fff; }
+.fh-alert {
+  display: inline-block; font-size: 0.75em; font-weight: 700; color: #8a1c1c; background: #fde8e8;
+  border: 1px solid #f5b5b5; border-radius: 4px; padding: 0 5px; margin-left: 4px;
+}
+.fh-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.fh-act {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--sea-deep);
+  font: inherit; font-size: 13px; text-decoration: none; cursor: pointer;
+}
+.fh-act:hover { border-color: var(--sea-mid); }
+.fh-act-primary { background: var(--sea-deep); color: #fff; border-color: var(--sea-deep); }
+.fh-act-text { cursor: default; }
+.fh-card, .fh-leg-card { cursor: pointer; }
+.fh-stop-picks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 12px; }
+.fh-stop-chip {
+  border: 1px dashed var(--line); background: transparent; border-radius: 999px; padding: 4px 10px;
+  font: inherit; font-size: 12px; cursor: pointer; color: inherit;
+}
+.fh-stop-chip:hover { border-style: solid; }
+.fh-stop-sel { margin-left: 4px; max-width: 9rem; font: inherit; font-size: 12px; }
+@media (pointer: coarse) {
+  .fh-act, .fh-stop-chip, .seg-btn, .ghost, .ghost-dark { min-height: 44px; }
+}
+.fh-earlier { margin: 6px 0; }
+.fh-earlier > summary { cursor: pointer; padding: 6px 0; font-size: 13px; color: var(--sea-mid); }
+.fh-earlier[open] > :not(summary) { opacity: 0.7; }
+.fh-ret-sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.fh-ret-sugg p { width: 100%; margin: 0; }
+.fh-month-prices { margin-top: 14px; }
+.fh-month-prices > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.fh-credit { margin: 0; font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; }
+.fh-credit a { color: inherit; }
+.fh-now-btn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.fh-apps { margin-left: auto; display: inline-flex; align-items: center; }
+.app-nav .rk-apps > summary { color: inherit; }
+.fh-board-btn { width: 100%; margin-top: 8px; }
+
+.fh-compact-bar { display: none; }
+@media (max-width: 640px) {
+  .fh-compact-bar { display: block; padding: 0 0.75rem 0.4rem; }
+  .fh-compact-toggle { width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+  body:not(.fh-controls-open) #fh-controls-panel { display: none; }
+}
+
+body.fh-board-mode .app-nav,
+body.fh-board-mode .fh-controls,
+body.fh-board-mode .fh-compact-bar,
+body.fh-board-mode .fh-filters,
+body.fh-board-mode .fh-filters-scrim,
+body.fh-board-mode .fh-trip-dock,
+body.fh-board-mode .fh-filters-btn,
+body.fh-board-mode .fh-actions,
+body.fh-board-mode .fh-stop-picks,
+body.fh-board-mode .fh-pick-row,
+body.fh-board-mode .fh-pick-td,
+body.fh-board-mode .fh-pick-th,
+body.fh-board-mode .fh-earlier { display: none !important; }
+body.fh-board-mode .fh-layout { display: block; }
+body.fh-board-mode .fh-main { font-size: 22px; }
+body.fh-board-mode .fh-day-head { font-size: 30px; }
+.fh-board-exit {
+  position: fixed; top: 10px; right: 10px; z-index: 3000; min-height: 44px; padding: 0 16px;
+  border-radius: 999px; border: 0; background: rgba(0, 0, 0, 0.55); color: #fff; font: 14px var(--font-body); cursor: pointer;
 }

@@ -5,26 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0a3d4a" />
     <title>Ports &amp; vessels — Rhodes Port Tracker</title>
-    <link rel="icon" href="./icons/icon-32.png?v=33" type="image/png" sizes="32x32" />
-    <link rel="icon" href="./icons/icon-16.png?v=33" type="image/png" sizes="16x16" />
-    <link rel="shortcut icon" href="./icons/icon.ico?v=33" />
-    <link rel="icon" href="./icons/icon.svg?v=33" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="./icons/icon-192.png?v=33" />
+    <link rel="icon" href="./icons/icon-32.png?v=8032f294" type="image/png" sizes="32x32" />
+    <link rel="icon" href="./icons/icon-16.png?v=8c94c155" type="image/png" sizes="16x16" />
+    <link rel="shortcut icon" href="./icons/icon.ico?v=5e9e56a6" />
+    <link rel="icon" href="./icons/icon.svg?v=7dadf276" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png?v=95d62599" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./css/styles.css?v=33" />
-    <link rel="stylesheet" href="./css/ferries.css?v=33" />
-    <link rel="stylesheet" href="./css/ports.css" />
-    <link
-      rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-      crossorigin=""
-    />
+    <link rel="stylesheet" href="./vendor/rhodes-kit/rk.css?v=7051c0ef" />
+    <script src="./vendor/rhodes-kit/rk.js?v=bbbfeab8"></script>
+    <link rel="stylesheet" href="./css/styles.css?v=f333cffb" />
+    <link rel="stylesheet" href="./css/ferries.css?v=3a1ee4af" />
+    <link rel="stylesheet" href="./css/ports.css?v=bc8f3950" />
+    <link rel="stylesheet" href="./vendor/leaflet/leaflet.css?v=ec929f11" />
   </head>
   <body class="fh-page">
     <div class="atmosphere" aria-hidden="true"></div>
     <div class="app-shell">
       <nav class="app-nav no-print" aria-label="Tools">
+      <span id="fh-apps" class="fh-apps"></span>
         <a href="./ferries.html">Ferries</a>
         <a href="./ports.html" aria-current="page">Ports</a>
         <a href="./live.html" data-nav-live>Live</a>
@@ -33,7 +31,7 @@
       <div class="app-stage ports-stage">
         <header class="top fh-top">
           <div class="brand-block">
-            <img class="brand-mark" src="./icons/icon-32.png?v=33" width="32" height="32" alt="" />
+            <img class="brand-mark" src="./icons/icon-32.png?v=8032f294" width="32" height="32" alt="" />
             <div class="brand-text">
               <h1>Ports &amp; vessels</h1>
               <p class="index-count" id="ports-status">Loading…</p>
@@ -74,12 +72,8 @@
         </div>
       </div>
     </div>
-    <script
-      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-      crossorigin=""
-    ></script>
-    <script type="module" src="./js/nav.js"></script>
-    <script type="module" src="./js/ports.js"></script>
+    <script src="./vendor/leaflet/leaflet.js?v=5a640ff8"></script>
+    <script type="module" src="./js/nav.js?v=f76c58dd"></script>
+    <script type="module" src="./js/ports.js?v=f26710b7"></script>
   </body>
 </html>

@@ -30,6 +30,9 @@ const state = {
   weekLegOrder: 'out_in', // out_in | by_time
   weekSplit: 'dual', // dual | rows
   showTripPicker: false,
+  nowMode: false,
+  boardMode: false,
+  dataUpdated: '',
   /** Next Pick button goes to this slot when set ('out' | 'in'). */
   pickArm: null,
   syncWeekScroll: true,
@@ -96,6 +99,10 @@ const fetchBtn = document.getElementById('fh-fetch');
 const locListEl = document.getElementById('loc-list');
 
 let fetchAbort = null;
+/** Bumped per board load; a load that finishes after a newer one is discarded. */
+let loadSeq = 0;
+let nowTimer = 0;
+let nowReloadAt = 0;
 
 function setStatus(msg, isError = false) {
   const text = String(msg || '');
@@ -592,7 +599,12 @@ function destLine(dests, maxShow = 12) {
 }
 
 function dirMark(direction) {
-  return direction === 'in' ? '←' : '→';
+  return direction === 'in' ? 'ARR' : 'DEP';
+}
+
+function dirBadge(mark) {
+  if (mark !== 'DEP' && mark !== 'ARR') return escapeHtml(mark || '');
+  return `<span class="fh-dir fh-dir-${mark.toLowerCase()}">${mark}</span>`;
 }
 
 const OFFICE_COLS = [
@@ -649,17 +661,31 @@ function officeTableHtml(officeRows) {
       const pickTd = r._pickKey
         ? `<td class="fh-pick-td"><button type="button" class="ghost-dark fh-pick-btn" data-pick-btn="${escapeAttr(r._pickKey)}">Pick</button></td>`
         : '<td class="fh-pick-td"></td>';
-      body += `<tr${trAttrs ? ` ${trAttrs}` : ''}>${OFFICE_COLS.map(
-        ([k]) => `<td class="${k === 'dir' ? 'dir' : ''}">${escapeHtml(String(r[k] ?? ''))}</td>`,
-      ).join('')}${pickTd}</tr>`;
+      const stopSel = r._stopKeys && r._stopKeys.length > 1
+        ? `<select class="fh-stop-sel" aria-label="Pick a specific stop" title="Pick a specific stop"><option value="">Stop…</option>${r._stopKeys
+            .map((s) => `<option value="${escapeAttr(s.key)}">${escapeHtml(s.name)}</option>`)
+            .join('')}</select>`
+        : '';
+      const pickCell = r._pickKey
+        ? `<td class="fh-pick-td"><button type="button" class="ghost-dark fh-pick-btn" data-pick-btn="${escapeAttr(r._pickKey)}">Pick</button>${stopSel}</td>`
+        : pickTd;
+      body += `<tr${trAttrs ? ` ${trAttrs}` : ''}>${OFFICE_COLS.map(([k]) => {
+        if (k === 'dir') return `<td class="dir">${dirBadge(String(r[k] ?? ''))}</td>`;
+        if (k === 'vessel') return `<td>${escapeHtml(String(r[k] ?? ''))}${r._alert ? alertBadge(r._alert) : ''}</td>`;
+        return `<td>${escapeHtml(String(r[k] ?? ''))}</td>`;
+      }).join('')}${pickCell}</tr>`;
     }
   }
   return `<table class="fh-day-table"><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
-function officeRowWithPick(row, pickSource) {
+function officeRowWithPick(row, pickSource, voyage = null) {
   const { attrs, key } = pickMeta(pickSource);
-  return { ...row, _pickAttrs: attrs, _pickKey: key };
+  const out = { ...row, _pickAttrs: attrs, _pickKey: key, _alert: disruptionFor(pickSource) };
+  if (voyage && (voyage.dests || []).length > 1) {
+    out._stopKeys = voyage.dests.map((d) => ({ name: d.name, key: registerPick(voyageStopPick(voyage, d)) }));
+  }
+  return out;
 }
 
 function officeBucketHtml(bucketRows, { showEmpty } = {}) {
@@ -674,7 +700,7 @@ function officeBucketHtml(bucketRows, { showEmpty } = {}) {
       return showEmpty ? `<p class="muted">None in cache — Fetch if needed.</p>` : '';
     }
     const table = officeTableHtml(
-      voyages.map((v) => officeRowWithPick(officeRowFromVoyage(v), voyageAsPick(v))),
+      voyages.map((v) => officeRowWithPick(officeRowFromVoyage(v), voyageAsPick(v), v)),
     );
     if (!wantCards) return table;
     const cards = voyages.map((v) => voyageCardHtml(v)).join('');
@@ -692,7 +718,7 @@ function officeBucketHtml(bucketRows, { showEmpty } = {}) {
         localPill: r.source === 'Local',
         pickKey: key,
       });
-      return `<article ${attrs}>${block}<div class="fh-links">${opLinks(r)}${detailsBtn(r)}</div></article>`;
+      return `<article ${attrs}>${block}${opLinks(r)}</article>`;
     })
     .join('');
   return `${table}<div class="fh-day-cards">${cards}</div>`;
@@ -1106,7 +1132,7 @@ function resolvePickSlot(r) {
 
 function tripBarSummary(r) {
   if (!r) return '<p class="muted fh-pick-empty">— empty —</p>';
-  return `<p class="fh-pick-body">${escapeHtml(dirMark(r.direction))} ${escapeHtml(r.date || '')}
+  return `<p class="fh-pick-body">${dirBadge(dirMark(r.direction))} ${escapeHtml(r.date || '')}
 ${escapeHtml(r.depart || '—')} → ${escapeHtml(r.arrive || '—')} · ${escapeHtml(r.vessel || '—')}
 ${escapeHtml(r.origin || '—')} → ${escapeHtml(r.dest || '—')}</p>`;
 }
@@ -1145,20 +1171,18 @@ function applyViewOnly(view) {
   const prevView = normalizeView(state.view);
   const focus = focusDate();
 
-  if (next === 'week') {
-    dateEl.value = weekStartISO(focus);
-  } else if (next === 'agenda' && (prevView === 'week' || prevView === 'month')) {
-    if (endIsDerivedSpan(focus, endDateRaw())) dateEndEl.value = '';
-  } else if (next === 'vessels' && prevView === 'week') {
-    dateEndEl.value = addDaysISO(weekStartISO(focus), 6);
-  } else if (next === 'vessels' && prevView === 'month') {
-    dateEndEl.value = monthEndISO(focus);
+  // Week/Month only change what's displayed; the picked date (focus) is never rewritten.
+  // Coming back to Agenda/Vessels keeps the rest of the range that was visible.
+  if ((next === 'agenda' || next === 'vessels') && (prevView === 'week' || prevView === 'month')) {
+    dateEndEl.value = prev.to > focus ? prev.to : '';
   }
 
   setView(next);
   const cur = effectiveBoardRange();
   if (cur.from !== prev.from || cur.to !== prev.to) {
     loadSailings({ quiet: true });
+  } else if (window.RK) {
+    window.RK.transition(render);
   } else {
     render();
   }
@@ -1167,12 +1191,8 @@ function applyViewOnly(view) {
 function goToday() {
   const t = todayISO();
   const v = normalizeView(state.view);
-  if (v === 'week') {
-    dateEl.value = weekStartISO(t);
-  } else {
-    dateEl.value = t;
-    if (v === 'agenda' || v === 'vessels') dateEndEl.value = '';
-  }
+  dateEl.value = t;
+  if (v === 'agenda' || v === 'vessels') dateEndEl.value = '';
   loadSailings();
 }
 
@@ -1547,7 +1567,9 @@ function originDayUnits() {
 }
 
 async function loadSailings({ signal, quiet = false } = {}) {
+  const seq = ++loadSeq;
   const { q, from, to, originList, direction } = rangeParams();
+  if (window.RK && (quiet || !state.sailings.length)) window.RK.skeleton(mainEl, 6);
   if (!quiet) {
     // Persist From/To (and other prefs) whenever the user loads a range.
     try {
@@ -1579,7 +1601,11 @@ async function loadSailings({ signal, quiet = false } = {}) {
         });
       }
     }
+    // A newer load started while this one was in flight: drop this result.
+    if (seq !== loadSeq) return;
     state.sailings = annotateItineraryVia((data.sailings || []).map((r) => ({ ...r })));
+    state.dataUpdated = data.updated || data.retrieved_at || '';
+    if (window.RK) window.RK.dataStamp(document.getElementById('fh-updated'), state.dataUpdated);
     state.missing = data.missing || [];
     syncVesselOptions();
     const miss = state.missing.length
@@ -1600,6 +1626,7 @@ async function loadSailings({ signal, quiet = false } = {}) {
     if (data.static) applyStaticUi(true);
     setStatus(`${state.sailings.length} legs (${nOut} leave / ${nIn} return)${miss}${dirHint}${mode}`);
     if (!quiet) await loadDisruptions(from);
+    if (seq !== loadSeq) return;
     render();
     if (!quiet) {
       await savePrefs();
@@ -1977,43 +2004,133 @@ async function addLocalSailing() {
   }
 }
 
-function voyageLinks(v) {
-  const bits = [];
-  if (v.operator_schedules)
-    bits.push(`<a href="${escapeAttr(v.operator_schedules)}" target="_blank" rel="noopener">Schedules</a>`);
-  if (v.operator_url)
-    bits.push(`<a href="${escapeAttr(v.operator_url)}" target="_blank" rel="noopener">Site</a>`);
-  if (v.operator_contact) bits.push(`<span>${escapeHtml(v.operator_contact)}</span>`);
-  const withBook = v.dests.find((d) => d.book_url);
-  if (withBook) {
-    const one = ensureClientBookUrl({ book_url: withBook.book_url, date: v.date || '' });
-    if (one.book_url) bits.push(`<a href="${escapeAttr(one.book_url)}" target="_blank" rel="noopener">Book</a>`);
-  }
-  return bits.length ? bits.map((b) => `<span class="fh-link-item">${b}</span>`).join('') : '—';
+function phoneHref(contact) {
+  const m = String(contact || '').match(/\+?\d[\d\s().-]{6,}\d/);
+  return m ? `tel:${m[0].replace(/[^\d+]/g, '')}` : '';
 }
 
-function voyageDetailsBtn(v) {
-  const id = v.dests.find((d) => d.trip_id)?.trip_id;
-  if (!id) return '';
-  return `<span class="fh-link-item"><button type="button" class="ghost-dark fh-det" data-id="${escapeAttr(id)}">Details</button></span>`;
+/** One consistent action row: Book · Call · Website · Schedules · Details · Calendar · Share. */
+function actionsHtml(r, { book = '', tripId = '', schedules = '', site = '', contact = '' } = {}) {
+  const key = registerPick(r);
+  const a = [];
+  if (book) a.push(`<a class="fh-act fh-act-primary" href="${escapeAttr(book)}" target="_blank" rel="noopener">Book</a>`);
+  const tel = phoneHref(contact);
+  if (tel) a.push(`<a class="fh-act" href="${escapeAttr(tel)}" title="${escapeAttr(contact)}">Call</a>`);
+  else if (contact) a.push(`<span class="fh-act fh-act-text">${escapeHtml(contact)}</span>`);
+  if (site) a.push(`<a class="fh-act" href="${escapeAttr(site)}" target="_blank" rel="noopener">Website</a>`);
+  if (schedules) a.push(`<a class="fh-act" href="${escapeAttr(schedules)}" target="_blank" rel="noopener">Schedules</a>`);
+  if (tripId) a.push(`<button type="button" class="fh-act fh-det" data-id="${escapeAttr(tripId)}">Details</button>`);
+  a.push(`<button type="button" class="fh-act" data-ics="${escapeAttr(key)}">Calendar</button>`);
+  a.push(`<button type="button" class="fh-act" data-share="${escapeAttr(key)}">Share</button>`);
+  return `<div class="fh-actions">${a.join('')}</div>`;
+}
+
+function voyageLinks(v) {
+  const end = voyageEndDest(v);
+  const pick = voyageAsPick(v);
+  const one = pick.book_url ? ensureClientBookUrl({ book_url: pick.book_url, date: v.date || '' }) : {};
+  return actionsHtml(pick, {
+    book: one.book_url || '',
+    tripId: end.trip_id || (v.dests || []).find((d) => d.trip_id)?.trip_id || '',
+    schedules: v.operator_schedules,
+    site: v.operator_url,
+    contact: v.operator_contact,
+  });
 }
 
 function opLinks(r) {
-  const bits = [];
-  if (r.operator_schedules)
-    bits.push(`<a href="${escapeAttr(r.operator_schedules)}" target="_blank" rel="noopener">Schedules</a>`);
-  if (r.operator_url)
-    bits.push(`<a href="${escapeAttr(r.operator_url)}" target="_blank" rel="noopener">Site</a>`);
-  if (r.operator_contact) bits.push(`<span>${escapeHtml(r.operator_contact)}</span>`);
   const one = ensureClientBookUrl({ ...r });
-  if (one.book_url)
-    bits.push(`<a href="${escapeAttr(one.book_url)}" target="_blank" rel="noopener">Book</a>`);
-  return bits.length ? bits.map((b) => `<span class="fh-link-item">${b}</span>`).join('') : '—';
+  return actionsHtml(r, {
+    book: one.book_url || '',
+    tripId: r.trip_id || '',
+    schedules: r.operator_schedules,
+    site: r.operator_url,
+    contact: r.operator_contact,
+  });
 }
 
-function detailsBtn(r) {
-  if (!r.trip_id) return '';
-  return `<span class="fh-link-item"><button type="button" class="ghost-dark fh-det" data-id="${escapeAttr(r.trip_id)}">Details</button></span>`;
+/* ---------- Calendar (.ics) + share ---------- */
+function icsEscape(s) {
+  return String(s || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/[,;]/g, (c) => `\\${c}`)
+    .replace(/\n/g, '\\n');
+}
+
+function icsForSailing(r) {
+  const day = String(r.date || '');
+  const dep = String(r.depart || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(dep)) return '';
+  let arr = String(r.arrive || '');
+  if (!/^\d{2}:\d{2}$/.test(arr)) arr = dep;
+  const endDay = arr < dep ? addDaysISO(day, 1) : day;
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const d8 = (iso) => iso.replace(/-/g, '');
+  const t6 = (hm) => `${hm.replace(':', '')}00`;
+  const one = ensureClientBookUrl({ ...r });
+  const desc = [r.operator, r.price && r.price !== '—' ? r.price : '', one.book_url].filter(Boolean).join('\n');
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Rhodes Ferries//EN',
+    'BEGIN:VEVENT',
+    `UID:${d8(day)}-${t6(dep)}-${String(r.vessel || 'ferry').replace(/\W+/g, '')}@rhodes-ferries`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;TZID=Europe/Athens:${d8(day)}T${t6(dep)}`,
+    `DTEND;TZID=Europe/Athens:${d8(endDay)}T${t6(arr)}`,
+    `SUMMARY:${icsEscape(`Ferry ${r.origin || ''} → ${r.dest || ''} · ${r.vessel || ''}`)}`,
+    `LOCATION:${icsEscape(r.origin || '')}`,
+    `DESCRIPTION:${icsEscape(desc)}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
+}
+
+function downloadIcs(r) {
+  const text = icsForSailing(r);
+  if (!text) {
+    setStatus('No departure time for a calendar entry', true);
+    return;
+  }
+  const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ferry-${r.date}-${String(r.depart || '').replace(':', '')}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 500);
+}
+
+function shareSailing(r) {
+  const u = new URL(location.href);
+  u.search = '';
+  u.hash = '';
+  u.searchParams.set('date', r.date || todayISO());
+  u.searchParams.set('view', 'agenda');
+  if (r.vessel) u.searchParams.set('q', r.vessel);
+  const title = `${r.depart || ''} ${r.vessel || ''} · ${r.origin || ''} → ${r.dest || ''} · ${r.date || ''}`.trim();
+  if (window.RK) window.RK.share({ title, url: u.href });
+  else navigator.clipboard?.writeText(u.href);
+}
+
+/* ---------- Disruptions on the affected rows ---------- */
+function disruptionFor(r) {
+  if (!r || !disruptState.items?.length || (r.date && r.date !== disruptState.day)) return '';
+  const vessel = String(r.vessel || '').toUpperCase().trim();
+  if (vessel.length < 4) return '';
+  for (const it of disruptState.items) {
+    const text = `${it.title || ''} ${it.body || ''}`.toUpperCase();
+    if (text.includes(vessel)) return it.title || 'Disruption';
+  }
+  return '';
+}
+
+function alertBadge(title) {
+  return ` <span class="fh-alert" title="${escapeAttr(title)}">⚠ Disruption</span>`;
 }
 
 function ymdCompact(day) {
@@ -2165,6 +2282,8 @@ function renderTripSide() {
           : ''
       }</div>${tripBarSummary(r)}`;
   }
+  const retSlot = document.getElementById('fh-pick-in');
+  if (retSlot && state.tripPicks.out && !state.tripPicks.in) retSlot.insertAdjacentHTML('beforeend', returnSuggestionsHtml(state.tripPicks.out));
   const both = document.getElementById('fh-book-selected');
   if (both) {
     const url = bookingUrlForPicks(state.tripPicks.out, state.tripPicks.in);
@@ -2183,7 +2302,51 @@ function renderTripSide() {
   elBindTripBar();
 }
 
+/** Returns from the outbound's destination, same day (after arrival) or the next day. */
+function returnSuggestionsHtml(out) {
+  const dest = portKey(out.dest);
+  const day = out.date || '';
+  const next = day ? addDaysISO(day, 1) : '';
+  const after = out.arrive || out.depart || '';
+  const list = state.sailings
+    .filter((r) => (r.direction || 'out') === 'in' && portKey(r.origin) === dest)
+    .filter((r) => (r.date === day && (r.depart || '') > after) || r.date === next)
+    .sort((a, b) => `${a.date} ${a.depart}`.localeCompare(`${b.date} ${b.depart}`))
+    .slice(0, 4);
+  const loadedTo = effectiveBoardRange().to;
+  let html = `<div class="fh-ret-sugg"><p class="muted">Returns from ${escapeHtml(out.dest || '')}:</p>`;
+  if (list.length) {
+    html += list
+      .map((r) => {
+        const key = registerPick(r);
+        const when = r.date === day ? 'Same day' : 'Next day';
+        return `<button type="button" class="fh-stop-chip" data-pick-btn="${escapeAttr(key)}">${escapeHtml(`${when} ${r.depart || ''} · ${r.vessel || ''}`)}</button>`;
+      })
+      .join('');
+  } else {
+    html += '<p class="muted">None in the loaded dates.</p>';
+  }
+  if (next && loadedTo < next) {
+    html += `<button type="button" class="fh-act" data-load-next="${escapeAttr(next)}">Load next day</button>`;
+  }
+  return `${html}</div>`;
+}
+
 function elBindTripBar() {
+  document.querySelectorAll('#fh-trip-bar [data-pick-btn]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      applyTripPickFromKey(btn.dataset.pickBtn);
+    });
+  });
+  document.querySelectorAll('#fh-trip-bar [data-load-next]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (normalizeView(state.view) !== 'agenda') setView('agenda');
+      dateEndEl.value = btn.dataset.loadNext;
+      loadSailings();
+    });
+  });
   document.querySelectorAll('.fh-pick-clear').forEach((btn) => {
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
@@ -2232,30 +2395,48 @@ function setTripPick(r) {
   render();
 }
 
-function voyageAsPick(v) {
+/**
+ * The stop that represents the whole voyage: outbound stops are sorted shortest trip first,
+ * so the final port is the last one; returns are sorted by boarding time, so the journey
+ * starts at the first one.
+ */
+function voyageEndDest(v) {
+  const ds = (v && v.dests) || [];
+  if (!ds.length) return {};
+  return (v.direction || 'out') === 'in' ? ds[0] : ds[ds.length - 1];
+}
+
+/** Pick for one specific stop of a grouped voyage. */
+function voyageStopPick(v, d) {
   const isIn = (v.direction || 'out') === 'in';
-  const first = (isIn ? v.dests[v.dests.length - 1] : v.dests[0]) || {};
-  const dur =
-    first.duration_min != null && first.duration_min !== ''
-      ? `${Math.round(Number(first.duration_min))} min`
-      : '—';
-  const chain = itineraryChainVoyage(v, 16);
   return {
     direction: v.direction,
     date: v.date || '',
-    depart: isIn ? v.arrive || v.depart : v.depart,
-    arrive: v.arrive || first.arrive || '',
+    depart: isIn ? d.depart || v.depart || '' : v.depart,
+    arrive: isIn ? v.arrive || '' : d.arrive || '',
     vessel: v.vessel,
     operator: v.operator,
-    origin: isIn ? v.origin || v.dests.map((d) => d.name).join(' - ') : v.origin,
-    dest: chain,
+    origin: isIn ? d.name : v.origin,
+    dest: isIn ? v.dest : d.name,
     via: '',
-    price: priceRange(v.dests) || first.price || '—',
-    duration: dur,
-    book_url: v.dests.find((d) => d.book_url)?.book_url || '',
-    trip_id: v.dests.find((d) => d.trip_id)?.trip_id || '',
+    price: d.price || '—',
+    duration: d.duration_min != null && d.duration_min !== '' ? fmtDuration({ duration_min: d.duration_min }) : '—',
+    book_url: d.book_url || '',
+    trip_id: d.trip_id || '',
     source: v.source,
+    operator_schedules: v.operator_schedules,
+    operator_url: v.operator_url,
+    operator_contact: v.operator_contact,
   };
+}
+
+function voyageAsPick(v) {
+  const end = voyageEndDest(v);
+  const pick = voyageStopPick(v, end);
+  if (!pick.book_url) pick.book_url = (v.dests || []).find((d) => d.book_url)?.book_url || '';
+  if (!pick.trip_id) pick.trip_id = (v.dests || []).find((d) => d.trip_id)?.trip_id || '';
+  if ((v.direction || 'out') !== 'in' && !pick.arrive) pick.arrive = v.arrive || '';
+  return pick;
 }
 
 function voyageSlotTime(v) {
@@ -2344,7 +2525,7 @@ function segHtml(text, bold) {
 function formatLegBlockHtml(vals, { wrapClass = '', localPill = false, outerAttrs = '', pickKey = '' } = {}) {
   const vis = state.fieldVisible;
   const bld = state.fieldBold;
-  let line1 = `${escapeHtml(vals.mark || '')} `;
+  let line1 = `${dirBadge(vals.mark || '')} `;
   let has1 = false;
   if (vis.time && vals.time) {
     line1 += segHtml(vals.time, bld.time);
@@ -2359,6 +2540,7 @@ function formatLegBlockHtml(vals, { wrapClass = '', localPill = false, outerAttr
     has1 = true;
   }
   if (localPill) line1 += ' <span class="pill">Local</span>';
+  if (vals.alert) line1 += alertBadge(vals.alert);
   const line2Parts = [];
   for (const key of ['operator', 'route', 'price']) {
     if (!vis[key] || !vals[key]) continue;
@@ -2385,6 +2567,7 @@ function legValsFromRow(r) {
       ? `via ${r.via}`
       : '';
   return {
+    alert: disruptionFor(r),
     mark: dirMark(r.direction),
     time: tripWhen(r),
     duration: fmtDuration(r),
@@ -2408,6 +2591,7 @@ function legValsFromVoyage(v) {
   }
   const pr = priceRange(v.dests);
   return {
+    alert: disruptionFor(v),
     mark: dirMark(v.direction),
     time: voyageWhen(v),
     duration: voyageDuration(v),
@@ -2426,9 +2610,19 @@ function voyageCardHtml(v) {
     localPill: v.source === 'Local',
     pickKey: key,
   });
+  const stops =
+    (v.dests || []).length > 1
+      ? `<div class="fh-stop-picks"><span class="muted">Pick stop:</span>${v.dests
+          .map(
+            (d) =>
+              `<button type="button" class="fh-stop-chip" data-pick-btn="${escapeAttr(registerPick(voyageStopPick(v, d)))}">${escapeHtml(d.name)}</button>`,
+          )
+          .join('')}</div>`
+      : '';
   return `<article ${attrs}>
     ${block}
-    <div class="fh-links">${voyageLinks(v)}${voyageDetailsBtn(v)}</div>
+    ${stops}
+    ${voyageLinks(v)}
   </article>`;
 }
 
@@ -2438,6 +2632,12 @@ function applyTripPickFromKey(key) {
 }
 
 function bindPickClicks() {
+  mainEl.querySelectorAll('.fh-stop-sel').forEach((sel) => {
+    sel.addEventListener('click', (ev) => ev.stopPropagation());
+    sel.addEventListener('change', () => {
+      if (sel.value) applyTripPickFromKey(sel.value);
+    });
+  });
   mainEl.querySelectorAll('[data-pick-btn]').forEach((btn) => {
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
@@ -2494,8 +2694,26 @@ function renderDay(rows) {
   return `<div class="fh-day-office">${html}</div>`;
 }
 
+function nowHHMM() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Departures that already left (arrivals that already arrived) on today's date. */
+function isPastToday(item) {
+  if ((item.date || '') !== todayISO()) return false;
+  const t = (item.direction || 'out') === 'in' ? item.arrive || item.depart : item.depart;
+  return !!t && /^\d{2}:\d{2}$/.test(t) && t < nowHHMM();
+}
+
 function renderAgendaBucketBody(bucketRows, { showEmpty } = {}) {
-  return officeBucketHtml(bucketRows, { showEmpty });
+  const past = bucketRows.filter(isPastToday);
+  if (!past.length) return officeBucketHtml(bucketRows, { showEmpty });
+  const upcoming = bucketRows.filter((r) => !isPastToday(r));
+  const n = state.groupVoyages ? groupVoyages(past).length : past.length;
+  return `<details class="fh-earlier"><summary>Earlier today (${n})</summary>${officeBucketHtml(past)}</details>${
+    upcoming.length ? officeBucketHtml(upcoming) : '<p class="muted">Nothing more today.</p>'
+  }`;
 }
 
 function renderAgenda(rows) {
@@ -2576,8 +2794,12 @@ function renderAgenda(rows) {
     }
     for (const [day, list] of [...byDay.entries()].sort()) {
       html += `<h4 class="fh-day-sub">${escapeHtml(list[0]?.date_display || day)} · ${escapeHtml(list[0]?.weekday || '')}</h4>`;
+      const past = list.filter(isPastToday);
+      if (past.length) {
+        html += `<details class="fh-earlier"><summary>Earlier today (${past.length})</summary>${past.map(voyageCardHtml).join('')}</details>`;
+      }
       for (const v of list) {
-        html += voyageCardHtml(v);
+        if (!past.includes(v)) html += voyageCardHtml(v);
       }
     }
   }
@@ -2723,7 +2945,36 @@ function renderMonth(rows) {
     if (more > 0) preview += `<div class="count">+${more}</div>`;
     cells += `<div class="fh-month-cell" data-day="${iso}"><div class="fh-month-daynum">${day}${list.length ? ` · ${list.length}` : ''}</div>${preview || '<div class="count">—</div>'}</div>`;
   }
-  return `<div class="fh-month fh-month-detail">${heads}${cells}</div>`;
+  return `<div class="fh-month fh-month-detail">${heads}${cells}</div>${monthPriceSummary(rows)}`;
+}
+
+function priceNumbers(p) {
+  return (String(p || '').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => Number(x.replace(',', '.'))).filter((x) => x > 0);
+}
+
+/** Lowest–highest fare per route over the loaded month (from cached sailings). */
+function monthPriceSummary(rows) {
+  const by = new Map();
+  for (const r of rows) {
+    const nums = priceNumbers(r.price);
+    if (!nums.length) continue;
+    const label = `${r.origin || '—'} → ${r.dest || '—'}`;
+    const e = by.get(label) || { min: Infinity, max: 0, n: 0 };
+    e.min = Math.min(e.min, ...nums);
+    e.max = Math.max(e.max, ...nums);
+    e.n += 1;
+    by.set(label, e);
+  }
+  if (!by.size) return '';
+  const fmt = (x) => `€${Number.isInteger(x) ? x : x.toFixed(2)}`;
+  const body = [...by.entries()]
+    .sort((a, b) => a[1].min - b[1].min)
+    .map(
+      ([label, e]) =>
+        `<tr><td>${escapeHtml(label)}</td><td>${fmt(e.min)}${e.max > e.min ? `–${fmt(e.max)}` : ''}</td><td>${e.n}</td></tr>`,
+    )
+    .join('');
+  return `<details class="fh-month-prices" open><summary>Prices this month</summary><table class="fh-day-table"><thead><tr><th>Route</th><th>Fare range</th><th>Sailings</th></tr></thead><tbody>${body}</tbody></table></details>`;
 }
 
 function dayTitle(iso) {
@@ -2783,6 +3034,28 @@ function render() {
       openDetails(btn.dataset.id);
     });
   });
+  mainEl.querySelectorAll('[data-ics]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const r = pickByKey.get(btn.dataset.ics);
+      if (r) downloadIcs(r);
+    });
+  });
+  mainEl.querySelectorAll('[data-share]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const r = pickByKey.get(btn.dataset.share);
+      if (r) shareSailing(r);
+    });
+  });
+  // Tapping a card (not one of its buttons) opens its details.
+  mainEl.querySelectorAll('.fh-card, .fh-leg-card').forEach((card) => {
+    card.addEventListener('click', (ev) => {
+      if (ev.target.closest('a, button, select, input, summary')) return;
+      card.querySelector('.fh-det')?.click();
+    });
+  });
+  syncCompactBar();
   mainEl.querySelectorAll('.fh-month-cell[data-day]').forEach((cell) => {
     cell.addEventListener('click', () => {
       dateEl.value = cell.dataset.day;
@@ -3542,7 +3815,128 @@ function syncStickyTop() {
   }
 }
 
+/* ---------- Now mode: today from the current time, refreshing itself ---------- */
+function setNowMode(on) {
+  state.nowMode = !!on;
+  document.body.classList.toggle('fh-now-on', state.nowMode);
+  document.getElementById('fh-now')?.setAttribute('aria-pressed', String(state.nowMode));
+  clearInterval(nowTimer);
+  if (!state.nowMode) return;
+  nowReloadAt = Date.now() + 10 * 60 * 1000;
+  nowTimer = setInterval(() => {
+    if (state.fetching) return;
+    if (dateEl.value !== todayISO() || Date.now() >= nowReloadAt) {
+      nowReloadAt = Date.now() + 10 * 60 * 1000;
+      dateEl.value = todayISO();
+      loadSailings({ quiet: true });
+    } else {
+      render(); // moves departed sailings into "Earlier today"
+    }
+  }, 60 * 1000);
+}
+
+function goNow() {
+  dateEl.value = todayISO();
+  dateEndEl.value = '';
+  setView('agenda');
+  setNowMode(true);
+  loadSailings();
+}
+
+/* ---------- Board mode: big text, auto-scroll, for a tablet or TV ---------- */
+let boardScrollTimer = 0;
+function setBoardMode(on) {
+  state.boardMode = !!on;
+  document.body.classList.toggle('fh-board-mode', state.boardMode);
+  document.getElementById('fh-board-mode')?.setAttribute('aria-pressed', String(state.boardMode));
+  clearInterval(boardScrollTimer);
+  if (!state.boardMode) {
+    document.querySelector('.fh-board-exit')?.remove();
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    return;
+  }
+  if (!state.nowMode) goNow();
+  if (!document.querySelector('.fh-board-exit')) {
+    const exit = document.createElement('button');
+    exit.type = 'button';
+    exit.className = 'fh-board-exit';
+    exit.textContent = 'Exit board';
+    exit.addEventListener('click', () => setBoardMode(false));
+    document.body.appendChild(exit);
+  }
+  let step = 1;
+  boardScrollTimer = setInterval(() => {
+    const el = document.scrollingElement || document.documentElement;
+    const max = el.scrollHeight - el.clientHeight;
+    if (max <= 0) return;
+    el.scrollTop += step;
+    if (el.scrollTop >= max - 1) step = -8;
+    else if (el.scrollTop <= 0) step = 1;
+  }, 60);
+  document.documentElement.requestFullscreen?.().catch(() => {});
+}
+
+/* ---------- Compact controls bar (phones) ---------- */
+function syncCompactBar() {
+  const el = document.getElementById('fh-compact-label');
+  if (!el) return;
+  const d = new Date(`${focusDate()}T12:00:00`);
+  const day = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const view = normalizeView(state.view);
+  el.textContent = `${day} · ${view.charAt(0).toUpperCase()}${view.slice(1)}`;
+}
+
+function initExtras() {
+  document.getElementById('fh-now')?.addEventListener('click', () => {
+    if (state.fetching) return;
+    if (state.nowMode) setNowMode(false);
+    else goNow();
+  });
+  document.getElementById('fh-board-mode')?.addEventListener('click', () => setBoardMode(!state.boardMode));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.boardMode) setBoardMode(false);
+  });
+  // Leaving "Now" when the user picks another date or range.
+  for (const id of ['fh-prev', 'fh-next', 'fh-this-week', 'fh-this-month']) {
+    document.getElementById(id)?.addEventListener('click', () => setNowMode(false));
+  }
+  dateEl.addEventListener('change', () => setNowMode(false));
+  document.getElementById('fh-compact-toggle')?.addEventListener('click', () => {
+    const open = !document.body.classList.contains('fh-controls-open');
+    document.body.classList.toggle('fh-controls-open', open);
+    document.getElementById('fh-compact-toggle')?.setAttribute('aria-expanded', String(open));
+    syncStickyTop();
+  });
+  if (window.RK) {
+    window.RK.themeControl(document.getElementById('fh-theme'));
+    window.RK.whatsNew('ferries', '2026.11', 'Now button, calendar export, return suggestions, board mode and dark mode.');
+  }
+}
+
+/** Deep links: ?date=YYYY-MM-DD&view=agenda&q=vessel&board=1&now=1 */
+function applyUrlParams() {
+  const p = new URLSearchParams(location.search);
+  const d = p.get('date');
+  if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
+    dateEl.value = d;
+    dateEndEl.value = '';
+  }
+  const v = p.get('view');
+  if (v) state.view = normalizeView(v);
+  const q = p.get('q');
+  const qEl = document.getElementById('fh-q');
+  if (q && qEl) qEl.value = q;
+  return {
+    board: p.get('board') === '1',
+    now: p.get('now') === '1',
+    date: d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '',
+    view: v ? normalizeView(v) : '',
+  };
+}
+
 async function init() {
+  const urlOpts = applyUrlParams();
+  initExtras();
   const manager = await probeManagerApi();
   applyStaticUi(!manager);
   applyBoardFit();
@@ -3566,7 +3960,15 @@ async function init() {
   try {
     await loadPorts();
     await loadConnections();
-    await loadSailings();
+    // Saved prefs load with the ports; a deep link wins over them.
+    if (urlOpts.date) {
+      dateEl.value = urlOpts.date;
+      dateEndEl.value = '';
+    }
+    if (urlOpts.view) setView(urlOpts.view);
+    if (urlOpts.board) setBoardMode(true);
+    else if (urlOpts.now) goNow();
+    else await loadSailings();
   } catch (e) {
     setStatus(String(e.message || e), true);
   } finally {
