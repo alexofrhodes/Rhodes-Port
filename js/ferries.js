@@ -879,7 +879,7 @@ function vesselBlockHtml(vessel, legs) {
     const isIn = (r.direction || 'out') === 'in';
     const name = `${r.origin || '—'} → ${r.dest || '—'}`;
     const time = [r.depart, r.arrive].filter(Boolean).join('–');
-    return { name, time, key: registerPick(r) };
+    return { name, time, price: r.price || '', key: registerPick(r) };
   });
   let html = `<div ${wrap}><div class="fh-vessel-head"><h4>${escapeHtml(vessel)}</h4>${
     meta ? pickBtnHtml(meta.key) : ''
@@ -2527,13 +2527,13 @@ function voyageStopKeys(v) {
   const isIn = (v.direction || 'out') === 'in';
   return (v.dests || []).map((d) => {
     const t = isIn ? d.depart : d.arrive;
-    return { name: isIn ? `board at ${d.name}` : `get off at ${d.name}`, time: t || '', key: registerPick(voyageStopPick(v, d)) };
+    return { name: isIn ? `board at ${d.name}` : `get off at ${d.name}`, time: t || '', price: d.price || '', key: registerPick(voyageStopPick(v, d)) };
   });
 }
 
 function stopSelectHtml(stopKeys, title = 'Pick a stop') {
   if (!stopKeys || stopKeys.length < 2) return '';
-  const data = JSON.stringify(stopKeys.map((s) => [s.name, s.time || '', s.key]));
+  const data = JSON.stringify(stopKeys.map((s) => [s.name, s.time || '', s.key, s.price && s.price !== '—' ? s.price : '']));
   return `<button type="button" class="fh-icon-btn fh-stops-btn" data-stops="${escapeAttr(data)}" data-stops-title="${escapeAttr(title)}" aria-haspopup="menu" aria-label="${escapeAttr(`${title} (${stopKeys.length})`)}" title="${escapeAttr(`${title} (${stopKeys.length})`)}">${ICON_STOPS}<span class="fh-stops-n">${stopKeys.length}</span></button>`;
 }
 
@@ -2569,7 +2569,7 @@ function openStopPop(btn) {
   let items = [];
   try { items = JSON.parse(btn.dataset.stops || '[]'); } catch { items = []; }
   stopPop.innerHTML = `<div class="fh-stop-pop-h">${escapeHtml(btn.dataset.stopsTitle || 'Pick a stop')}</div>${items
-    .map(([name, time, key]) => `<button type="button" role="menuitem" data-pop-key="${escapeAttr(key)}"><span>${escapeHtml(name)}</span>${time ? `<span class="fh-stop-pop-t">${escapeHtml(time)}</span>` : ''}</button>`)
+    .map(([name, time, key, price]) => `<button type="button" role="menuitem" data-pop-key="${escapeAttr(key)}"><span class="fh-stop-pop-n">${escapeHtml(name)}</span>${time ? `<span class="fh-stop-pop-t">${escapeHtml(time)}</span>` : ''}<span class="fh-stop-pop-p">${escapeHtml(price || '')}</span></button>`)
     .join('')}`;
   stopPop._btn = btn;
   btn.setAttribute('aria-expanded', 'true');
