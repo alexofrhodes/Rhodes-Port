@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="./vendor/rhodes-kit/rk.css?v=06c26ece" />
     <script src="./vendor/rhodes-kit/rk.js?v=d7bd46ab"></script>
     <link rel="stylesheet" href="./css/styles.css?v=f333cffb" />
-    <link rel="stylesheet" href="./css/ferries.css?v=fe22f458" />
+    <link rel="stylesheet" href="./css/ferries.css?v=8867340f" />
   </head>
   <body class="fh-page fh-sidebar-left">
     <div class="atmosphere" aria-hidden="true"></div>
@@ -61,10 +61,9 @@
             <button type="button" id="fh-next" class="ghost" title="Next">›</button>
           </div>
           <div class="fh-quick" role="group" aria-label="Quick range">
-            <button type="button" id="fh-now" class="ghost fh-now-btn" aria-pressed="false" title="Today from the current time; refreshes itself">Now</button>
-            <button type="button" id="fh-today" class="ghost" title="Jump to today">Today</button>
-            <button type="button" id="fh-this-week" class="ghost" title="This week as Agenda (Mon–Sun)">This week</button>
-            <button type="button" id="fh-this-month" class="ghost" title="This month as Agenda (1st–last)">This month</button>
+            <button type="button" id="fh-today" class="ghost" title="Jump to today (today's board refreshes itself)">Today</button>
+            <button type="button" id="fh-this-week" class="ghost" title="This week (keeps the current view)">This week</button>
+            <button type="button" id="fh-this-month" class="ghost" title="This month (keeps the current view)">This month</button>
           </div>
           <button type="button" id="fh-disrupt-btn" class="ghost fh-disrupt-btn" aria-haspopup="dialog">
             Disruptions <span id="fh-disrupt-count" class="fh-disrupt-count">0</span>
@@ -339,6 +338,6 @@
     </dialog>
 
     <script type="module" src="./js/nav.js?v=f76c58dd"></script>
-    <script type="module" src="./js/ferries.js?v=e7ef9735"></script>
+    <script type="module" src="./js/ferries.js?v=06b3292d"></script>
   </body>
 </html>

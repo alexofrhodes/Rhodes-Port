@@ -1188,6 +1188,7 @@ function applyViewOnly(view) {
   }
 }
 
+// The "When" buttons only move the dates; the view (Agenda/Week/Month/Vessels) stays as picked.
 function goToday() {
   const t = todayISO();
   const v = normalizeView(state.view);
@@ -1197,18 +1198,26 @@ function goToday() {
 }
 
 function goThisWeek() {
+  const v = normalizeView(state.view);
   const mon = weekStartISO(todayISO());
-  dateEl.value = mon; // start = Monday of this week
-  dateEndEl.value = addDaysISO(mon, 6);
-  setView('agenda');
+  if (v === 'agenda' || v === 'vessels') {
+    dateEl.value = mon; // Monday → Sunday as a range
+    dateEndEl.value = addDaysISO(mon, 6);
+  } else {
+    dateEl.value = todayISO(); // Week shows this week; Month shows the month containing it
+  }
   loadSailings();
 }
 
 function goThisMonth() {
+  const v = normalizeView(state.view);
   const t = todayISO();
-  dateEl.value = t;
-  dateEndEl.value = monthEndISO(t);
-  setView('agenda');
+  if (v === 'agenda' || v === 'vessels') {
+    dateEl.value = `${t.slice(0, 8)}01`;
+    dateEndEl.value = monthEndISO(t);
+  } else {
+    dateEl.value = t;
+  }
   loadSailings();
 }
 
@@ -2503,18 +2512,17 @@ function tripWhen(r) {
 
 function voyageWhen(v) {
   const isIn = (v.direction || 'out') === 'in';
-  const dep = v.depart || '';
-  const last = (v.dests && v.dests[v.dests.length - 1]) || {};
-  const first = (v.dests && v.dests[0]) || {};
-  const arr = v.arrive || last.arrive || first.arrive || '';
+  // Whole journey: outbound runs to the last stop, a return starts at the first boarding port.
+  const end = voyageEndDest(v);
+  const dep = (isIn ? end.depart : '') || v.depart || '';
+  const arr = (isIn ? v.arrive : end.arrive) || v.arrive || '';
   if (dep && arr && dep !== arr && arr !== '—') return `${dep}–${arr}`;
   return isIn ? arr || dep || voyageSlotTime(v) : dep || voyageSlotTime(v);
 }
 
 function voyageDuration(v) {
-  const last = (v.dests && v.dests[v.dests.length - 1]) || {};
-  const first = (v.dests && v.dests[0]) || {};
-  return fmtDuration(last.duration_min != null ? last : first.duration_min != null ? first : v);
+  const end = voyageEndDest(v);
+  return fmtDuration(end.duration_min != null && end.duration_min !== '' ? end : v);
 }
 
 function segHtml(text, bold) {
@@ -3815,31 +3823,45 @@ function syncStickyTop() {
   }
 }
 
-/* ---------- Now mode: today from the current time, refreshing itself ---------- */
-function setNowMode(on) {
-  state.nowMode = !!on;
-  document.body.classList.toggle('fh-now-on', state.nowMode);
-  document.getElementById('fh-now')?.setAttribute('aria-pressed', String(state.nowMode));
+/* ---------- Live today: whenever today is on screen the board keeps itself current ----------
+   (This replaces the separate "Now" button: Today already folds departed sailings into
+   "Earlier today"; now it also refreshes every minute and rolls over at midnight.) */
+let liveDay = '';
+function startLiveToday() {
   clearInterval(nowTimer);
-  if (!state.nowMode) return;
+  liveDay = todayISO();
   nowReloadAt = Date.now() + 10 * 60 * 1000;
   nowTimer = setInterval(() => {
-    if (state.fetching) return;
-    if (dateEl.value !== todayISO() || Date.now() >= nowReloadAt) {
+    if (state.fetching || document.hidden) return;
+    const t = todayISO();
+    if (t !== liveDay) {
+      // Midnight: if yesterday's date was on screen, follow to the new day.
+      const was = liveDay;
+      liveDay = t;
+      if (dateEl.value === was) {
+        dateEl.value = t;
+        if (dateEndEl.value && dateEndEl.value < t) dateEndEl.value = '';
+        loadSailings({ quiet: true });
+      }
+      return;
+    }
+    const r = effectiveBoardRange();
+    if (!(r.from <= t && t <= r.to)) return;
+    if (Date.now() >= nowReloadAt) {
       nowReloadAt = Date.now() + 10 * 60 * 1000;
-      dateEl.value = todayISO();
       loadSailings({ quiet: true });
-    } else {
+    } else if (normalizeView(state.view) === 'agenda' && !document.querySelector('.fh-card[open], dialog[open], details.fh-earlier[open]')) {
       render(); // moves departed sailings into "Earlier today"
     }
   }, 60 * 1000);
 }
+function setNowMode() {} // kept for old callers; live refresh is always on
 
+/** Today, as Agenda (board mode and ?now=1 links). */
 function goNow() {
   dateEl.value = todayISO();
   dateEndEl.value = '';
   setView('agenda');
-  setNowMode(true);
   loadSailings();
 }
 
@@ -3855,7 +3877,7 @@ function setBoardMode(on) {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     return;
   }
-  if (!state.nowMode) goNow();
+  goNow();
   if (!document.querySelector('.fh-board-exit')) {
     const exit = document.createElement('button');
     exit.type = 'button';
@@ -3887,20 +3909,11 @@ function syncCompactBar() {
 }
 
 function initExtras() {
-  document.getElementById('fh-now')?.addEventListener('click', () => {
-    if (state.fetching) return;
-    if (state.nowMode) setNowMode(false);
-    else goNow();
-  });
+  startLiveToday();
   document.getElementById('fh-board-mode')?.addEventListener('click', () => setBoardMode(!state.boardMode));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && state.boardMode) setBoardMode(false);
   });
-  // Leaving "Now" when the user picks another date or range.
-  for (const id of ['fh-prev', 'fh-next', 'fh-this-week', 'fh-this-month']) {
-    document.getElementById(id)?.addEventListener('click', () => setNowMode(false));
-  }
-  dateEl.addEventListener('change', () => setNowMode(false));
   document.getElementById('fh-compact-toggle')?.addEventListener('click', () => {
     const open = !document.body.classList.contains('fh-controls-open');
     document.body.classList.toggle('fh-controls-open', open);
