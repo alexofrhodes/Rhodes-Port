@@ -686,7 +686,7 @@ buildPortFilters();
 loadProviders();
 loadOperators();
 bindScheduleTabs();
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]sw=1/.test(location.search))) {
   navigator.serviceWorker.getRegistrations().then((regs) => {
     regs.forEach((r) => r.update());
   });

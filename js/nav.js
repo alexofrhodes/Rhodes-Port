@@ -6,7 +6,12 @@ document.querySelectorAll('a[data-nav-live]').forEach((a) => {
 });
 
 /* Offline support on every page (the worker never touches /api/). */
-if ('serviceWorker' in navigator) {
+const IS_LOCAL_TEST = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]sw=1/.test(location.search);
+if ('serviceWorker' in navigator && IS_LOCAL_TEST) {
+  // Local testing (_serve.bat): no offline worker, so edits show on reload. Add ?sw=1 to test offline.
+  navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister())).catch(() => {});
+  if (window.caches) caches.keys().then((keys) => keys.forEach((k) => caches.delete(k))).catch(() => {});
+} else if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
