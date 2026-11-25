@@ -658,11 +658,11 @@ function officeTableHtml(officeRows) {
         ? `${r._pickAttrs} title="Double-click or Pick to add to trip"`
         : '';
       const pickTd = r._pickKey
-        ? `<td class="fh-pick-td"><button type="button" class="ghost-dark fh-pick-btn" data-pick-btn="${escapeAttr(r._pickKey)}">Pick</button></td>`
+        ? `<td class="fh-pick-td">${pickBtnHtml(r._pickKey)}</td>`
         : '<td class="fh-pick-td"></td>';
       const stopSel = stopSelectHtml(r._stopKeys);
       const pickCell = r._pickKey
-        ? `<td class="fh-pick-td"><button type="button" class="ghost-dark fh-pick-btn" data-pick-btn="${escapeAttr(r._pickKey)}">Pick</button>${stopSel}</td>`
+        ? `<td class="fh-pick-td">${pickBtnHtml(r._pickKey)}${stopSel}</td>`
         : pickTd;
       body += `<tr${trAttrs ? ` ${trAttrs}` : ''}>${OFFICE_COLS.map(([k]) => {
         if (k === 'dir') return `<td class="dir">${dirBadge(String(r[k] ?? ''))}</td>`;
@@ -877,12 +877,13 @@ function vesselBlockHtml(vessel, legs) {
   const wrap = meta ? meta.attrs : 'class="fh-vessel-block"';
   const legKeys = sortLegsByTime(legs || []).map((r) => {
     const isIn = (r.direction || 'out') === 'in';
-    const name = isIn ? `${r.origin || '—'} ${r.depart || ''} → ${r.dest || ''}` : `→ ${r.dest || '—'} ${r.arrive || ''}`;
-    return { name: name.replace(/\s+/g, ' ').trim(), key: registerPick(r) };
+    const name = `${r.origin || '—'} → ${r.dest || '—'}`;
+    const time = [r.depart, r.arrive].filter(Boolean).join('–');
+    return { name, time, key: registerPick(r) };
   });
   let html = `<div ${wrap}><div class="fh-vessel-head"><h4>${escapeHtml(vessel)}</h4>${
     meta ? pickBtnHtml(meta.key) : ''
-  }${stopSelectHtml(legKeys)}</div>
+  }${stopSelectHtml(legKeys, 'Pick a sailing')}</div>
     <table class="fh-vessel-table"><thead><tr><th>Port</th><th>Arrival</th><th>Departure</th></tr></thead><tbody>`;
   for (const p of ports) {
     html += `<tr><td>${escapeHtml(p.port)}</td><td>${escapeHtml(p.arrival || '—')}</td><td>${escapeHtml(p.departure || '—')}</td></tr>`;
@@ -2241,8 +2242,11 @@ function pickMeta(r, extraClass = '') {
   return { key, attrs: `class="${cls}" data-pick="${escapeAttr(key)}"` };
 }
 
+const ICON_ADD = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+const ICON_STOPS = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="6" cy="5" r="2.4" fill="currentColor"/><circle cx="6" cy="19" r="2.4" fill="currentColor"/><circle cx="6" cy="12" r="1.6" fill="currentColor"/><path d="M6 7.5v9M11 5h9M11 12h6M11 19h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
 function pickBtnHtml(key) {
-  return `<button type="button" class="ghost-dark fh-pick-btn" data-pick-btn="${escapeAttr(key)}">Pick</button>`;
+  return `<button type="button" class="fh-icon-btn fh-pick-btn" data-pick-btn="${escapeAttr(key)}" aria-label="Add to trip" title="Add to trip">${ICON_ADD}</button>`;
 }
 
 function pickAttr(r, extraClass = '') {
@@ -2523,15 +2527,64 @@ function voyageStopKeys(v) {
   const isIn = (v.direction || 'out') === 'in';
   return (v.dests || []).map((d) => {
     const t = isIn ? d.depart : d.arrive;
-    return { name: t ? `${d.name} ${t}` : d.name, key: registerPick(voyageStopPick(v, d)) };
+    return { name: isIn ? `board at ${d.name}` : `get off at ${d.name}`, time: t || '', key: registerPick(voyageStopPick(v, d)) };
   });
 }
 
-function stopSelectHtml(stopKeys, label = 'Stop…') {
+function stopSelectHtml(stopKeys, title = 'Pick a stop') {
   if (!stopKeys || stopKeys.length < 2) return '';
-  return `<select class="fh-stop-sel" aria-label="Pick a specific stop" title="Pick a specific stop"><option value="">${escapeHtml(label)}</option>${stopKeys
-    .map((s) => `<option value="${escapeAttr(s.key)}">${escapeHtml(s.name)}</option>`)
-    .join('')}</select>`;
+  const data = JSON.stringify(stopKeys.map((s) => [s.name, s.time || '', s.key]));
+  return `<button type="button" class="fh-icon-btn fh-stops-btn" data-stops="${escapeAttr(data)}" data-stops-title="${escapeAttr(title)}" aria-haspopup="menu" aria-label="${escapeAttr(`${title} (${stopKeys.length})`)}" title="${escapeAttr(`${title} (${stopKeys.length})`)}">${ICON_STOPS}<span class="fh-stops-n">${stopKeys.length}</span></button>`;
+}
+
+/* One shared popover for every stops button (kept out of the board so cells stay narrow). */
+let stopPop = null;
+function closeStopPop() {
+  if (!stopPop || stopPop.hidden) return;
+  stopPop.hidden = true;
+  stopPop._btn?.setAttribute('aria-expanded', 'false');
+  stopPop._btn?.focus({ preventScroll: true });
+}
+function openStopPop(btn) {
+  if (!stopPop) {
+    stopPop = document.createElement('div');
+    stopPop.className = 'fh-stop-pop';
+    stopPop.setAttribute('role', 'menu');
+    stopPop.hidden = true;
+    document.body.appendChild(stopPop);
+    stopPop.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-pop-key]');
+      if (!b) return;
+      closeStopPop();
+      applyTripPickFromKey(b.dataset.popKey);
+    });
+    document.addEventListener('click', (ev) => {
+      if (!stopPop.hidden && !stopPop.contains(ev.target) && !ev.target.closest('.fh-stops-btn')) closeStopPop();
+    });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeStopPop(); });
+    window.addEventListener('resize', closeStopPop);
+    document.addEventListener('scroll', (ev) => { if (!stopPop.contains(ev.target)) closeStopPop(); }, true);
+  }
+  if (!stopPop.hidden && stopPop._btn === btn) { closeStopPop(); return; }
+  let items = [];
+  try { items = JSON.parse(btn.dataset.stops || '[]'); } catch { items = []; }
+  stopPop.innerHTML = `<div class="fh-stop-pop-h">${escapeHtml(btn.dataset.stopsTitle || 'Pick a stop')}</div>${items
+    .map(([name, time, key]) => `<button type="button" role="menuitem" data-pop-key="${escapeAttr(key)}"><span>${escapeHtml(name)}</span>${time ? `<span class="fh-stop-pop-t">${escapeHtml(time)}</span>` : ''}</button>`)
+    .join('')}`;
+  stopPop._btn = btn;
+  btn.setAttribute('aria-expanded', 'true');
+  stopPop.hidden = false;
+  // Document coordinates (absolute) so it also sits right when the page is inverted for dark mode.
+  const r = btn.getBoundingClientRect();
+  const pw = stopPop.offsetWidth, ph = stopPop.offsetHeight;
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight, pad = 8;
+  let left = Math.min(Math.max(pad, r.left), vw - pw - pad);
+  let top = r.bottom + 4;
+  if (top + ph > vh - pad && r.top - ph - 4 > pad) top = r.top - ph - 4;
+  top = Math.max(pad, Math.min(top, vh - ph - pad));
+  stopPop.style.left = `${left + window.scrollX}px`;
+  stopPop.style.top = `${top + window.scrollY}px`;
+  stopPop.querySelector('button')?.focus({ preventScroll: true });
 }
 
 function voyageWhen(v) {
@@ -2638,19 +2691,10 @@ function voyageCardHtml(v) {
     wrapClass: 'fh-card-body',
     localPill: v.source === 'Local',
     pickKey: key,
+    stopKeys: voyageStopKeys(v),
   });
-  const stops =
-    (v.dests || []).length > 1
-      ? `<div class="fh-stop-picks"><span class="muted">Pick stop:</span>${v.dests
-          .map(
-            (d) =>
-              `<button type="button" class="fh-stop-chip" data-pick-btn="${escapeAttr(registerPick(voyageStopPick(v, d)))}">${escapeHtml(d.name)}</button>`,
-          )
-          .join('')}</div>`
-      : '';
   return `<article ${attrs}>
     ${block}
-    ${stops}
     ${voyageLinks(v)}
   </article>`;
 }
@@ -2661,10 +2705,11 @@ function applyTripPickFromKey(key) {
 }
 
 function bindPickClicks() {
-  mainEl.querySelectorAll('.fh-stop-sel').forEach((sel) => {
-    sel.addEventListener('click', (ev) => ev.stopPropagation());
-    sel.addEventListener('change', () => {
-      if (sel.value) applyTripPickFromKey(sel.value);
+  mainEl.querySelectorAll('.fh-stops-btn').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openStopPop(btn);
     });
   });
   mainEl.querySelectorAll('[data-pick-btn]').forEach((btn) => {

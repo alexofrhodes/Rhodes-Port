@@ -372,15 +372,37 @@ body.fh-is-dragging {
   pointer-events: none;
 }
 
-.fh-pick-btn {
-  font-size: 0.68rem;
-  padding: 0.1rem 0.4rem;
-  line-height: 1.2;
+/* Compact trip controls: + (add the whole voyage) and ⋮ stops (pick one stop in a popover). */
+.fh-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  height: 22px; min-width: 24px; padding: 0 3px; vertical-align: middle;
+  border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--sea-deep);
+  font: inherit; font-size: 10px; line-height: 1; cursor: pointer;
 }
+.fh-icon-btn:hover { border-color: var(--sea-mid); background: rgba(15, 118, 110, 0.08); }
+.fh-icon-btn[aria-expanded="true"] { background: var(--sea-deep); color: #fff; border-color: var(--sea-deep); }
+.fh-stops-btn { margin-left: 3px; }
+.fh-stops-n { font-weight: 700; }
 
 .fh-pick-row {
   margin-top: 0.2rem;
+  display: flex; align-items: center; gap: 3px;
 }
+
+.fh-stop-pop {
+  position: absolute; z-index: 3000; min-width: 200px; max-width: min(320px, calc(100vw - 16px));
+  max-height: min(60vh, 420px); overflow: auto; padding: 4px;
+  background: #fff; color: #111; border: 1px solid rgba(0, 0, 0, 0.14); border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2); font-size: 13px;
+}
+.fh-stop-pop[hidden] { display: none; }
+.fh-stop-pop-h { padding: 6px 10px 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; }
+.fh-stop-pop button {
+  display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 8px 10px;
+  border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.fh-stop-pop button:hover, .fh-stop-pop button:focus-visible { background: rgba(15, 118, 110, 0.1); outline: none; }
+.fh-stop-pop-t { font-variant-numeric: tabular-nums; color: #0f766e; font-weight: 700; }
 
 .fh-pick-td {
   width: 1%;
@@ -2556,13 +2578,13 @@ body.fh-static .fh-strip-d {
   font: inherit; font-size: 12px; cursor: pointer; color: inherit;
 }
 .fh-stop-chip:hover { border-style: solid; }
-.fh-stop-sel { margin-left: 4px; max-width: 9rem; font: inherit; font-size: 11px; }
-.fh-month-leg .fh-pick-row, .fh-week-item .fh-pick-row { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
-.fh-month-leg .fh-stop-sel { max-width: 100%; }
+
 .fh-pick-td { white-space: nowrap; }
 @media (pointer: coarse) {
   .seg-btn, .ghost, .ghost-dark { min-height: 44px; }
   .fh-act, .fh-stop-chip { min-height: 30px; padding: 0 10px; }
+  .fh-icon-btn { height: 30px; min-width: 32px; }
+  .fh-stop-pop button { padding: 11px 12px; }
 }
 .fh-earlier { margin: 6px 0; }
 .fh-earlier > summary { cursor: pointer; padding: 6px 0; font-size: 13px; color: var(--sea-mid); }
@@ -2595,6 +2617,7 @@ body.fh-board-mode .fh-trip-dock,
 body.fh-board-mode .fh-filters-btn,
 body.fh-board-mode .fh-actions,
 body.fh-board-mode .fh-stop-picks,
+body.fh-board-mode .fh-stops-btn,
 body.fh-board-mode .fh-pick-row,
 body.fh-board-mode .fh-pick-td,
 body.fh-board-mode .fh-pick-th,
