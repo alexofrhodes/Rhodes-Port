@@ -632,13 +632,12 @@ function officeRowFromLeg(r) {
 }
 
 function officeRowFromVoyage(v) {
-  const last = (v.dests && v.dests[v.dests.length - 1]) || {};
-  const first = (v.dests && v.dests[0]) || {};
+  const ends = voyageEnds(v);
   return {
     date: v.date || '',
     dir: dirMark(v.direction),
-    depart: v.depart || '',
-    arrive: v.arrive || last.arrive || first.arrive || '',
+    depart: ends.depart,
+    arrive: ends.arrive,
     vessel: v.vessel || '',
     route: itineraryChainVoyage(v, 99),
     price: priceRange(v.dests || []) || (v.price && v.price !== '—' ? v.price : ''),
@@ -661,11 +660,7 @@ function officeTableHtml(officeRows) {
       const pickTd = r._pickKey
         ? `<td class="fh-pick-td"><button type="button" class="ghost-dark fh-pick-btn" data-pick-btn="${escapeAttr(r._pickKey)}">Pick</button></td>`
         : '<td class="fh-pick-td"></td>';
-      const stopSel = r._stopKeys && r._stopKeys.length > 1
-        ? `<select class="fh-stop-sel" aria-label="Pick a specific stop" title="Pick a specific stop"><option value="">Stop…</option>${r._stopKeys
-            .map((s) => `<option value="${escapeAttr(s.key)}">${escapeHtml(s.name)}</option>`)
-            .join('')}</select>`
-        : '';
+      const stopSel = stopSelectHtml(r._stopKeys);
       const pickCell = r._pickKey
         ? `<td class="fh-pick-td"><button type="button" class="ghost-dark fh-pick-btn" data-pick-btn="${escapeAttr(r._pickKey)}">Pick</button>${stopSel}</td>`
         : pickTd;
@@ -682,9 +677,7 @@ function officeTableHtml(officeRows) {
 function officeRowWithPick(row, pickSource, voyage = null) {
   const { attrs, key } = pickMeta(pickSource);
   const out = { ...row, _pickAttrs: attrs, _pickKey: key, _alert: disruptionFor(pickSource) };
-  if (voyage && (voyage.dests || []).length > 1) {
-    out._stopKeys = voyage.dests.map((d) => ({ name: d.name, key: registerPick(voyageStopPick(voyage, d)) }));
-  }
+  if (voyage && (voyage.dests || []).length > 1) out._stopKeys = voyageStopKeys(voyage);
   return out;
 }
 
@@ -882,9 +875,14 @@ function vesselBlockHtml(vessel, legs) {
   const pickSrc = legs?.[0];
   const meta = pickSrc ? pickMeta(pickSrc, 'fh-vessel-block') : null;
   const wrap = meta ? meta.attrs : 'class="fh-vessel-block"';
+  const legKeys = sortLegsByTime(legs || []).map((r) => {
+    const isIn = (r.direction || 'out') === 'in';
+    const name = isIn ? `${r.origin || '—'} ${r.depart || ''} → ${r.dest || ''}` : `→ ${r.dest || '—'} ${r.arrive || ''}`;
+    return { name: name.replace(/\s+/g, ' ').trim(), key: registerPick(r) };
+  });
   let html = `<div ${wrap}><div class="fh-vessel-head"><h4>${escapeHtml(vessel)}</h4>${
     meta ? pickBtnHtml(meta.key) : ''
-  }</div>
+  }${stopSelectHtml(legKeys)}</div>
     <table class="fh-vessel-table"><thead><tr><th>Port</th><th>Arrival</th><th>Departure</th></tr></thead><tbody>`;
   for (const p of ports) {
     html += `<tr><td>${escapeHtml(p.port)}</td><td>${escapeHtml(p.arrival || '—')}</td><td>${escapeHtml(p.departure || '—')}</td></tr>`;
@@ -2510,12 +2508,35 @@ function tripWhen(r) {
   return isIn ? arr || dep || '' : dep || '';
 }
 
+/** Whole journey: outbound runs to the last stop, a return starts at the first boarding port. */
+function voyageEnds(v) {
+  const isIn = (v.direction || 'out') === 'in';
+  const end = voyageEndDest(v);
+  return {
+    depart: (isIn ? end.depart : '') || v.depart || '',
+    arrive: (isIn ? v.arrive : end.arrive) || v.arrive || '',
+  };
+}
+
+/** One pick per stop of a grouped voyage (out: get off there; return: board there). */
+function voyageStopKeys(v) {
+  const isIn = (v.direction || 'out') === 'in';
+  return (v.dests || []).map((d) => {
+    const t = isIn ? d.depart : d.arrive;
+    return { name: t ? `${d.name} ${t}` : d.name, key: registerPick(voyageStopPick(v, d)) };
+  });
+}
+
+function stopSelectHtml(stopKeys, label = 'Stop…') {
+  if (!stopKeys || stopKeys.length < 2) return '';
+  return `<select class="fh-stop-sel" aria-label="Pick a specific stop" title="Pick a specific stop"><option value="">${escapeHtml(label)}</option>${stopKeys
+    .map((s) => `<option value="${escapeAttr(s.key)}">${escapeHtml(s.name)}</option>`)
+    .join('')}</select>`;
+}
+
 function voyageWhen(v) {
   const isIn = (v.direction || 'out') === 'in';
-  // Whole journey: outbound runs to the last stop, a return starts at the first boarding port.
-  const end = voyageEndDest(v);
-  const dep = (isIn ? end.depart : '') || v.depart || '';
-  const arr = (isIn ? v.arrive : end.arrive) || v.arrive || '';
+  const { depart: dep, arrive: arr } = voyageEnds(v);
   if (dep && arr && dep !== arr && arr !== '—') return `${dep}–${arr}`;
   return isIn ? arr || dep || voyageSlotTime(v) : dep || voyageSlotTime(v);
 }
@@ -2530,7 +2551,7 @@ function segHtml(text, bold) {
   return bold ? `<strong>${t}</strong>` : t;
 }
 
-function formatLegBlockHtml(vals, { wrapClass = '', localPill = false, outerAttrs = '', pickKey = '' } = {}) {
+function formatLegBlockHtml(vals, { wrapClass = '', localPill = false, outerAttrs = '', pickKey = '', stopKeys = null } = {}) {
   const vis = state.fieldVisible;
   const bld = state.fieldBold;
   let line1 = `${dirBadge(vals.mark || '')} `;
@@ -2556,7 +2577,7 @@ function formatLegBlockHtml(vals, { wrapClass = '', localPill = false, outerAttr
   }
   const line2 = line2Parts.join(' · ');
   const open = outerAttrs || `class="${wrapClass}"`;
-  const pick = pickKey ? `<div class="fh-pick-row">${pickBtnHtml(pickKey)}</div>` : '';
+  const pick = pickKey ? `<div class="fh-pick-row">${pickBtnHtml(pickKey)}${stopSelectHtml(stopKeys)}</div>` : '';
   if (!has1 && !line2) return `<div ${open}>—${pick}</div>`;
   let html = `<div ${open}>`;
   if (has1) html += `<div class="fh-leg-line1">${line1}</div>`;
@@ -2835,6 +2856,7 @@ function weekItemsHtml(ordered) {
         return formatLegBlockHtml(legValsFromVoyage(v), {
           outerAttrs: meta.attrs,
           pickKey: meta.key,
+          stopKeys: voyageStopKeys(v),
         });
       })
     : ordered.map((r) => {
@@ -2947,6 +2969,8 @@ function renderMonth(rows) {
       .map((item) =>
         formatLegBlockHtml(state.groupVoyages ? legValsFromVoyage(item) : legValsFromRow(item), {
           wrapClass: 'fh-month-leg',
+          pickKey: registerPick(state.groupVoyages ? voyageAsPick(item) : item),
+          stopKeys: state.groupVoyages ? voyageStopKeys(item) : null,
         }),
       )
       .join('');

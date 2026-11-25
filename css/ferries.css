@@ -2556,7 +2556,9 @@ body.fh-static .fh-strip-d {
   font: inherit; font-size: 12px; cursor: pointer; color: inherit;
 }
 .fh-stop-chip:hover { border-style: solid; }
-.fh-stop-sel { margin-left: 4px; width: 5.5rem; font: inherit; font-size: 11px; }
+.fh-stop-sel { margin-left: 4px; max-width: 9rem; font: inherit; font-size: 11px; }
+.fh-month-leg .fh-pick-row, .fh-week-item .fh-pick-row { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.fh-month-leg .fh-stop-sel { max-width: 100%; }
 .fh-pick-td { white-space: nowrap; }
 @media (pointer: coarse) {
   .seg-btn, .ghost, .ghost-dark { min-height: 44px; }
