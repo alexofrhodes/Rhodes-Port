@@ -42,7 +42,7 @@ export async function apiErrorMessage(res) {
   if (ct.includes('text/html') || res.status === 404) {
     return isStaticHost()
       ? 'No API on GitHub Pages — using published cache when available.'
-      : 'API not found — Start server in the Python GUI, then Refresh.';
+      : 'API not found — Start the manager with _serve.bat in the PORT folder, then Refresh.';
   }
   const t = await res.text();
   try {
@@ -52,7 +52,7 @@ export async function apiErrorMessage(res) {
     /* not JSON */
   }
   if ((t || '').trimStart().startsWith('<!')) {
-    return `API ${res.status} — Start server in the Python GUI, then Refresh.`;
+    return `API ${res.status} — Start the manager with _serve.bat in the PORT folder, then Refresh.`;
   }
   return `API ${res.status}${t ? `: ${t.slice(0, 100)}` : ''}`;
 }
@@ -64,7 +64,7 @@ export async function fetchJson(url, init) {
     throw new Error(
       isStaticHost()
         ? 'No API on GitHub Pages — using published cache when available.'
-        : 'API not found — Start server in the Python GUI, then Refresh.',
+        : 'API not found — Start the manager with _serve.bat in the PORT folder, then Refresh.',
     );
   }
   let data;

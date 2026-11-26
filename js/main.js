@@ -147,7 +147,7 @@ async function refresh(fit = false, forceNetwork = false) {
     if (fit) mapApi.fitLive();
     mapApi.invalidate?.();
   } catch (err) {
-    setStale(true, `API error: ${err.message}. Use Start server in the Python GUI, then Refresh.`);
+    setStale(true, `API error: ${err.message}. Start the manager with _serve.bat in the PORT folder, then Refresh.`);
     if (state.raw.length) {
       applyLocalFilters();
       setStatus(`Fetch failed — kept previous (${err.message})`, true);

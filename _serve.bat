@@ -40,7 +40,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
     def _git_api(self, method):
-        if not local_push_api or not self.path.startswith("/api/git/"):
+        if not local_push_api or not self.path.startswith(("/api/git/", "/api/cleanup")):
             return False
         body = {}
         if method == "POST":
@@ -48,7 +48,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
             except ValueError:
                 body = {}
-        code, obj = local_push_api.handle(method, self.path.split("?")[0], self.headers, body)
+        code, obj = local_push_api.handle(method, self.path, self.headers, body)
         data = json.dumps(obj).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
