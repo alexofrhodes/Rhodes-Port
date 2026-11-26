@@ -260,7 +260,7 @@ function filterCalls(list) {
 function callSheetTable(rows, { published = false } = {}) {
   if (!rows.length) {
     return published
-      ? '<p class="muted">No Ferryhopper cache for this month yet. Run <code>python -m rhodesport ferryhopper --date YYYY-MM-DD</code> or press Fetch today below.</p>'
+      ? '<p class="muted">No Ferryhopper cache for this month yet. Start the manager (<code>_serve.bat</code> in the PORT folder) and press Fetch on the Ferries page.</p>'
       : '<p class="muted">No call-sheet rows for this filter. Star vessels on the live table, or switch to All AIS.</p>';
   }
   const body = rows
