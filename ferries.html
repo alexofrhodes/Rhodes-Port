@@ -37,6 +37,9 @@
             <p class="fh-credit"><span id="fh-updated" class="rk-stamp" hidden></span> <span class="muted">Schedules: <a href="https://www.ferryhopper.com/" target="_blank" rel="noopener">Ferryhopper</a></span></p>
           </div>
         </div>
+        <button type="button" id="fh-disrupt-btn" class="ghost fh-disrupt-btn" aria-haspopup="dialog" title="Ferryhopper service alerts">
+          Disruptions <span id="fh-disrupt-count" class="fh-disrupt-count">0</span>
+        </button>
         <button type="button" id="fh-filters-toggle" class="ghost fh-filters-btn fh-mobile-only" aria-expanded="false" aria-controls="fh-filters">
           Filters <span id="fh-filters-badge" class="fh-filters-badge" hidden></span>
         </button>
@@ -65,9 +68,6 @@
             <button type="button" id="fh-this-week" class="ghost" title="This week (keeps the current view)">This week</button>
             <button type="button" id="fh-this-month" class="ghost" title="This month (keeps the current view)">This month</button>
           </div>
-          <button type="button" id="fh-disrupt-btn" class="ghost fh-disrupt-btn" aria-haspopup="dialog">
-            Disruptions <span id="fh-disrupt-count" class="fh-disrupt-count">0</span>
-          </button>
         </div>
         <div class="fh-ctrl-row fh-strip-c fh-view-strip" role="group" aria-label="Views">
           <span class="fh-ctrl-tag">Views</span>
@@ -126,6 +126,9 @@
             <button type="button" id="fh-board-mode" class="ghost-dark fh-board-btn" aria-pressed="false" title="Large text and auto-scroll for a tablet or TV. Esc to exit.">Board mode (TV)</button>
             <label class="fh-check fh-check-dark" data-display="smart" title="When on, Display shows only controls that apply to the current view.">
               <input type="checkbox" id="fh-smart-display" checked /> Only options for this view
+            </label>
+            <label class="fh-check fh-check-dark" title="Show the Trip bar and the + / stops buttons for choosing an outbound and return trip.">
+              <input type="checkbox" id="fh-trip-tools" checked /> Select trip (Trip bar, + and stops)
             </label>
             <label class="fh-check fh-check-dark" data-display="group" title="Group multi-leg voyages (day, agenda, week, month).">
               <input type="checkbox" id="fh-group" checked /> Group voyages

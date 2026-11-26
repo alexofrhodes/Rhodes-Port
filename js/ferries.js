@@ -1334,6 +1334,10 @@ async function loadPorts() {
   state.weekLegOrder = prefs.week_leg_order === 'by_time' ? 'by_time' : 'out_in';
   state.weekSplit = prefs.week_split === 'rows' ? 'rows' : 'dual';
   state.showTripPicker = !!prefs.show_trip_picker;
+  state.tripTools = prefs.trip_tools !== false;
+  document.body.classList.toggle('fh-trip-off', !state.tripTools);
+  const ttEl = document.getElementById('fh-trip-tools');
+  if (ttEl) ttEl.checked = state.tripTools;
   const fromPref = String(prefs.board_from || '').trim();
   const toPref = String(prefs.board_to || '').trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(fromPref)) dateEl.value = fromPref;
@@ -1786,6 +1790,7 @@ async function savePrefs() {
     week_leg_order: state.weekLegOrder === 'by_time' ? 'by_time' : 'out_in',
     week_split: state.weekSplit === 'rows' ? 'rows' : 'dual',
     show_trip_picker: state.showTripPicker !== false,
+    trip_tools: state.tripTools !== false,
     sidebar: state.sidebar || 'left',
     export_formats: state.exportFormats || savedExportFormats(),
     board_from: focusDate(),
@@ -2270,7 +2275,7 @@ function renderTripSide() {
   const dock = document.getElementById('fh-trip-dock');
   const bar = document.getElementById('fh-trip-bar');
   const toggle = document.getElementById('fh-trip-toggle');
-  const dockOn = ['agenda', 'week', 'vessels'].includes(normalizeView(state.view));
+  const dockOn = state.tripTools !== false && ['agenda', 'week', 'vessels'].includes(normalizeView(state.view));
   const open = dockOn && !!state.showTripPicker;
   if (dock) dock.hidden = !dockOn;
   if (bar) bar.hidden = !open;
@@ -3051,7 +3056,8 @@ function monthPriceSummary(rows) {
         `<tr><td>${escapeHtml(label)}</td><td>${fmt(e.min)}${e.max > e.min ? `–${fmt(e.max)}` : ''}</td><td>${e.n}</td></tr>`,
     )
     .join('');
-  return `<details class="fh-month-prices" open><summary>Prices this month</summary><table class="fh-day-table"><thead><tr><th>Route</th><th>Fare range</th><th>Sailings</th></tr></thead><tbody>${body}</tbody></table></details>`;
+  const month = new Date(`${focusDate().slice(0, 7)}-01T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  return `<details class="fh-month-prices" open><summary>Prices this month <span class="fh-prices-month">· ${escapeHtml(month)}</span> <button type="button" class="ghost-dark fh-prices-print" title="Print only this price table, on its own page">Print prices</button></summary><table class="fh-day-table"><thead><tr><th>Route</th><th>Fare range</th><th>Sailings</th></tr></thead><tbody>${body}</tbody></table></details>`;
 }
 
 function dayTitle(iso) {
@@ -3470,6 +3476,26 @@ loadBtn?.addEventListener('click', () => {
 });
 fetchBtn.addEventListener('click', () => runSequentialFetch());
 document.getElementById('fh-export')?.addEventListener('click', () => openExportDialog());
+/* Month view: "Print prices" prints only the fare table, on its own sheet. */
+mainEl.addEventListener('click', (ev) => {
+  const btn = ev.target.closest('.fh-prices-print');
+  if (!btn) return;
+  ev.preventDefault();
+  const box = btn.closest('details');
+  if (box) box.open = true;
+  const prevTitle = document.title;
+  document.title = `Ferry prices · ${box?.querySelector('.fh-prices-month')?.textContent.replace(/^·\s*/, '') || ''}`;
+  document.body.classList.add('fh-print-prices');
+  window.addEventListener(
+    'afterprint',
+    () => {
+      document.body.classList.remove('fh-print-prices');
+      document.title = prevTitle;
+    },
+    { once: true },
+  );
+  window.print();
+});
 document.getElementById('fh-q')?.addEventListener('input', () => render());
 document.getElementById('fh-q-x')?.addEventListener('click', () => {
   const q = document.getElementById('fh-q');
@@ -3535,6 +3561,12 @@ document.getElementById('fh-vessels-autofit')?.addEventListener('change', (e) =>
   state.vesselsAutofit = !!e.target.checked;
   savePrefs();
   render();
+});
+document.getElementById('fh-trip-tools')?.addEventListener('change', (e) => {
+  state.tripTools = !!e.target.checked;
+  savePrefs();
+  document.body.classList.toggle('fh-trip-off', !state.tripTools);
+  renderTripSide();
 });
 document.getElementById('fh-smart-display')?.addEventListener('change', (e) => {
   state.smartDisplay = !!e.target.checked;

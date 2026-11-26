@@ -15,5 +15,10 @@ if ('serviceWorker' in navigator && IS_LOCAL_TEST) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+/* Publish (commit + push) — only when the site is served from this computer. */
+if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+  import('./publish.js').then((m) => m.initPublish()).catch(() => {});
+}
+
 /* Rhodes apps switcher (Bus · Ferries · Guide). */
 if (window.RK) window.RK.switcher(document.getElementById('fh-apps'), 'ferries');

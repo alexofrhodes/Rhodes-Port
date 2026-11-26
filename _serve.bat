@@ -7,6 +7,14 @@ import functools, http.server, os, socket, sys, webbrowser
 NAME = "Rhodes Ferries"
 BASE = 8083
 
+# Publish (commit + push) from the site: only when this folder sits inside the manager checkout
+# (../scripts/local_push_api.py). Elsewhere the server stays a plain static server.
+try:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+    import json, local_push_api
+except Exception:
+    local_push_api = None
+
 
 class Server(http.server.ThreadingHTTPServer):
     allow_reuse_address = False  # Python's default would let us silently share a busy port on Windows
@@ -30,6 +38,32 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         pass
+
+    def _git_api(self, method):
+        if not local_push_api or not self.path.startswith("/api/git/"):
+            return False
+        body = {}
+        if method == "POST":
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+            except ValueError:
+                body = {}
+        code, obj = local_push_api.handle(method, self.path.split("?")[0], self.headers, body)
+        data = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+        return True
+
+    def do_GET(self):
+        if not self._git_api("GET"):
+            super().do_GET()
+
+    def do_POST(self):
+        if not self._git_api("POST"):
+            self.send_error(404)
 
 
 root = os.path.dirname(os.path.abspath(__file__))

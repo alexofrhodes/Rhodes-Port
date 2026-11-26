@@ -748,6 +748,20 @@ body.fh-is-dragging {
   cursor: pointer;
 }
 
+/* Display → "Select trip" off: no Trip bar, no + / stops buttons */
+body.fh-trip-off .fh-trip-dock,
+body.fh-trip-off .fh-pick-btn,
+body.fh-trip-off .fh-stops-btn,
+body.fh-trip-off .fh-pick-th,
+body.fh-trip-off .fh-pick-td,
+body.fh-trip-off .fh-pick-row {
+  display: none !important;
+}
+body.fh-trip-off .fh-pickable,
+body.fh-trip-off .fh-day-table tr.fh-pickable {
+  cursor: auto;
+}
+
 .fh-day-table tr.fh-pickable {
   cursor: pointer;
 }
@@ -1998,6 +2012,9 @@ body.fh-static .fh-strip-d {
   .fh-disrupt-btn,
   .app-nav,
   .fh-pick-btn,
+  .fh-stops-btn,
+  .fh-filters-btn,
+  .fh-prices-print,
   .fh-pick-row,
   .fh-pick-th,
   .fh-pick-td {
@@ -2216,6 +2233,28 @@ body.fh-static .fh-strip-d {
   .fh-month-head {
     display: block !important;
   }
+  /* Month prices: own sheet after the calendar; "Print prices" prints it alone */
+  .fh-month-prices {
+    break-before: page;
+    page-break-before: always;
+    font-size: 10pt;
+  }
+  .fh-month-prices summary {
+    list-style: none;
+    font: 700 13pt Georgia, serif;
+    margin: 0 0 0.4rem;
+  }
+  .fh-month-prices summary::-webkit-details-marker {
+    display: none;
+  }
+  body.fh-print-prices .fh-main > :not(.fh-month-prices),
+  body.fh-print-prices .fh-top {
+    display: none !important;
+  }
+  body.fh-print-prices .fh-month-prices {
+    break-before: auto;
+    page-break-before: auto;
+  }
   /* Vessels week: new sheet per vessel; allow grid to paginate */
   .fh-vessels-week-mode {
     break-inside: auto;
@@ -2229,9 +2268,13 @@ body.fh-static .fh-strip-d {
     page-break-before: auto;
     break-before: auto;
   }
+  /* !important: the screen "Comfortable" rule (width: max-content) outranks this and made
+     each day column ~1e6 px wide, so the printed sheet came out empty. */
   .fh-vessel-week-grid {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    min-width: 0 !important;
     gap: 0.12rem;
     align-items: start;
     break-inside: auto;
@@ -2630,4 +2673,12 @@ body.fh-board-mode .fh-day-head { font-size: 30px; }
 .fh-board-exit {
   position: fixed; top: 10px; right: 10px; z-index: 3000; min-height: 44px; padding: 0 16px;
   border-radius: 999px; border: 0; background: rgba(0, 0, 0, 0.55); color: #fff; font: 14px var(--font-body); cursor: pointer;
+}
+
+/* Disruptions sits in the title strip (always visible, also when the controls are collapsed) */
+.fh-strip-a .fh-disrupt-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.78rem;
 }
