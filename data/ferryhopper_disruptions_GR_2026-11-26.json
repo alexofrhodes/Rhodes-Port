@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-26",
+  "country": "GR",
+  "retrieved_at": "2026-11-26T08:45:38Z",
+  "data": {
+    "disruptions": [
+      {
+        "type": "Notification",
+        "title": "FAST FERRIES - Date modification for ferry DIONYSIOS SOLOMOS due to strike",
+        "content": "<p><strong>Thursday, 26 November 2026</strong>: the scheduled trip with ferry DIONYSIOS SOLOMOS has been rescheduled to <strong>Friday, 27 November 2026</strong> due to the seamen's strike on <strong>Wednesday, 25 November 2026</strong>. The trip will operate according to the same timetable.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "COMMUNICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Ship change",
+        "title": "BLUE STAR FERRIES - Vessel change for Piraeus - Serifos - Santorini - Heraklion",
+        "content": "<p>From <strong>13 November</strong> to <strong>12 December</strong>, BLUE STAR 1 is scheduled to operate the Piraeus - Serifos - Santorini - Heraklion route, replacing ARIADNE due to operational reasons.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "VESSEL_CHANGE",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "SEAJETS - Trip schedule modification for ferry SUPER STAR",
+        "content": "<p>Between <strong>12 November 2026</strong> and <strong>15 January 2027</strong>, Saturday trips operated by Seajets with ferry SUPER STAR from Rafina to Andros - Tinos - Mykonos will depart at 14:30. </p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      }
+    ]
+  }
+}
