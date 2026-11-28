@@ -867,9 +867,9 @@ function vesselBlockHtml(vessel, legs) {
     const time = [r.depart, r.arrive].filter(Boolean).join('–');
     return { name, time, price: r.price || '', key: registerPick(r) };
   });
-  let html = `<div ${wrap}><div class="fh-vessel-head"><h4>${escapeHtml(vessel)}</h4>${
+  let html = `<div ${wrap}><div class="fh-vessel-head"><h4>${escapeHtml(vessel)}</h4><span class="fh-vessel-acts">${
     meta ? pickBtnHtml(meta.key) : ''
-  }${stopSelectHtml(legKeys, 'Pick a sailing')}</div>
+  }${stopSelectHtml(legKeys, 'Pick a sailing')}</span></div>
     <table class="fh-vessel-table"><thead><tr><th>Port</th><th>Arrival</th><th>Departure</th></tr></thead><tbody>`;
   for (const p of ports) {
     html += `<tr><td>${escapeHtml(p.port)}</td><td>${escapeHtml(p.arrival || '—')}</td><td>${escapeHtml(p.departure || '—')}</td></tr>`;

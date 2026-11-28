@@ -1426,7 +1426,7 @@ tr.fh-pickable:hover {
 }
 
 .fh-strip-search .search-wrap {
-  --fh-search-h: 1.75rem;
+  --fh-search-h: 1.6rem;
   max-width: none;
   width: 100%;
   min-width: 0;
@@ -1442,6 +1442,7 @@ tr.fh-pickable:hover {
   height: 100%;
   padding: 0 0.45rem;
   line-height: 1.2;
+  font-size: 0.8rem;
   box-sizing: border-box;
 }
 
@@ -2845,4 +2846,76 @@ body.fh-board-fit-shrink .fh-vessel-table th {
   body.fh-side-hidden .fh-filters {
     display: none !important;
   }
+}
+
+/* When / Views / Data rows: a little air between them */
+.fh-top .controls.fh-controls {
+  gap: 0.3rem;
+}
+
+/* ---------- Vessel cards: name, + / stops and table in one box ---------- */
+.fh-vessel-block {
+  border: 1px solid var(--line, #d5e0dd);
+  border-radius: 6px;
+  background: #fff;
+  padding: 0.3rem 0.35rem 0.35rem;
+  margin: 0 0 0.45rem;
+  box-sizing: border-box;
+}
+.fh-vessel-block .fh-vessel-head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.3rem;
+  margin: 0 0 0.25rem;
+}
+.fh-vessel-block .fh-vessel-head h4 {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+}
+.fh-vessel-acts {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.fh-vessel-acts .fh-stops-btn {
+  margin-left: 0;
+}
+.fh-vessel-block .fh-vessel-table {
+  margin: 0;
+}
+/* Card as wide as its table: the name wraps instead of widening the card / week column */
+.fh-vessels-autofit .fh-vessel-block,
+.fh-vessels-week-mode .fh-vessel-block {
+  width: min-content;
+}
+.fh-vessels-week-mode .fh-vessel-block {
+  min-width: 100%;
+}
+.fh-vessels-week-mode .fh-vessel-block .fh-vessel-table {
+  width: 100%;
+}
+.fh-vessels-autofit .fh-vessel-block .fh-vessel-table,
+.fh-vessels-week-mode .fh-vessel-block .fh-vessel-table {
+  table-layout: auto; /* min width = real content, so times are never clipped */
+}
+/* Fit: cards fill their (narrow) day column; tables wrap (see Fit rules above) */
+body.fh-board-fit-shrink .fh-vessel-block {
+  width: auto;
+  min-width: 0;
+}
+body.fh-board-fit-shrink .fh-vessel-block .fh-vessel-head h4 {
+  font-size: 0.95em;
+}
+
+/* Search row: Disruptions / Filters as tall as the search box */
+.fh-strip-search .fh-disrupt-btn,
+.fh-strip-search .fh-filters-btn {
+  min-height: 0;
+  height: 1.6rem;
+  padding-top: 0;
+  padding-bottom: 0;
 }
