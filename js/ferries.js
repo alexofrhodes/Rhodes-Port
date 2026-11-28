@@ -229,14 +229,16 @@ function updateListSelectionUi(sel) {
   const picked = [...sel.selectedOptions];
   const countEl = document.getElementById(`${sel.id}-count`);
   if (countEl) {
-    if (!picked.length) countEl.textContent = '';
+    // Shown on the filter's popup button: "All", or the picked names.
+    if (!picked.length) countEl.textContent = 'All';
     else {
       const names = picked.map(optionDisplayName);
-      const max = 3;
+      const max = 2;
       const shown = names.slice(0, max);
       const more = names.length - shown.length;
-      countEl.textContent = more > 0 ? `(${shown.join(', ')} +${more})` : `(${shown.join(', ')})`;
+      countEl.textContent = more > 0 ? `${shown.join(', ')} +${more}` : shown.join(', ');
     }
+    countEl.closest('.fh-list-open')?.classList.toggle('has-pick', picked.length > 0);
   }
   pinSelectedOptions(sel);
   refilterList(sel);
@@ -380,6 +382,9 @@ function matchesShowDirection(r, dir, hubs) {
 }
 
 function filteredSailings() {
+  const dests = selectedValues(destsEl);
+  const vessels = selectedValues(vesselsEl);
+  const companies = selectedValues(companiesEl);
   // Search: comma = OR between terms ("kos, symi"); words inside one term must all match ("blue star").
   const terms = (document.getElementById('fh-q')?.value || '')
     .toLowerCase()
@@ -392,6 +397,18 @@ function filteredSailings() {
   // Always leave+return (Show control removed).
   if (showDir === 'out' || showDir === 'in') {
     rows = rows.filter((r) => matchesShowDirection(r, showDir, hubs));
+  }
+  if (dests.length) {
+    const set = new Set(dests.map((d) => portKey(d)));
+    rows = rows.filter((r) => set.has(portKey(r.dest)) || set.has(portKey(r.origin)));
+  }
+  if (vessels.length) {
+    const set = new Set(vessels.map((v) => v.toUpperCase()));
+    rows = rows.filter((r) => set.has(String(r.vessel || '').toUpperCase()));
+  }
+  if (companies.length) {
+    const set = new Set(companies.map((c) => c.toUpperCase()));
+    rows = rows.filter((r) => set.has(String(r.operator || '').toUpperCase()));
   }
   if (terms.length) {
     rows = rows.filter((r) => {
@@ -1303,7 +1320,7 @@ async function loadPorts() {
   } catch {
     /* ignore */
   }
-  const selectedRaw = ['Rhodes']; // hub list removed from the UI; Kamiros Skala is folded in automatically
+  const selectedRaw = prefs.origins?.length ? prefs.origins : ['Rhodes'];
   const selected = [...new Set(selectedRaw.map(canonicalHubName).filter(Boolean))];
   if (!selected.length) selected.push('Rhodes');
   prefs.origins = selected;
@@ -1423,7 +1440,7 @@ async function loadConnections() {
   const prefs = JSON.parse(localStorage.getItem('fh_prefs') || '{}');
   fillSelect(destsEl, all, {
     labelFn: (d) => (d.code ? `${d.name} (${d.code})` : d.name),
-    selected: [], // port list removed from the UI; search covers it
+    selected: prefs.dests || [],
   });
 }
 
@@ -1526,10 +1543,112 @@ async function loadDisruptions(day, { refresh = false } = {}) {
   }
 }
 
+/* Popups lock the page underneath (wheel / swipe over them must not scroll the board). */
+function lockPageScroll(on) {
+  document.documentElement.classList.toggle('fh-popup-open', !!on);
+}
+
 disruptBtn?.addEventListener('click', () => {
   renderDisruptDialog();
   disruptDlg?.showModal();
+  lockPageScroll(true);
 });
+disruptDlg?.addEventListener('close', () => lockPageScroll(false));
+// Tap / click outside the dialog box closes it.
+disruptDlg?.addEventListener('click', (ev) => {
+  if (ev.target === disruptDlg) disruptDlg.close();
+});
+// Phones: swipe the sheet down to close it (when its list is scrolled to the top).
+if (disruptDlg) {
+  let y0 = null;
+  disruptDlg.addEventListener('touchstart', (ev) => {
+    const body = document.getElementById('fh-disrupt-dlg-body');
+    y0 = !body || body.scrollTop <= 0 || !body.contains(ev.target) ? ev.touches[0].clientY : null;
+  }, { passive: true });
+  disruptDlg.addEventListener('touchmove', (ev) => {
+    if (y0 == null) return;
+    const dy = ev.touches[0].clientY - y0;
+    disruptDlg.style.transform = dy > 0 ? `translateY(${dy}px)` : '';
+  }, { passive: true });
+  disruptDlg.addEventListener('touchend', (ev) => {
+    if (y0 == null) return;
+    const dy = (ev.changedTouches[0]?.clientY ?? y0) - y0;
+    disruptDlg.style.transform = '';
+    y0 = null;
+    if (dy > 80) disruptDlg.close();
+  });
+}
+
+/* ---------- Filter popups (Hub / Other ports / Vessels / Company), like the Events site ---------- */
+let listPop = null;
+function closeListPop() {
+  if (!listPop || listPop.hidden) return;
+  listPop.hidden = true;
+  listPop._backdrop?.remove();
+  listPop._btn?.setAttribute('aria-expanded', 'false');
+  lockPageScroll(false);
+  listPop._btn?.focus({ preventScroll: true });
+}
+function openListPop(btn) {
+  const sel = document.getElementById(btn.dataset.list);
+  if (!sel) return;
+  if (!listPop) {
+    listPop = document.createElement('div');
+    listPop.className = 'fh-lpop';
+    listPop.setAttribute('role', 'dialog');
+    listPop.setAttribute('aria-modal', 'true');
+    listPop.hidden = true;
+    listPop.innerHTML = `<div class="fh-lpop-h"><strong></strong><button type="button" class="fh-lpop-x" aria-label="Close">×</button></div>
+      <input type="search" class="fh-lpop-q" placeholder="Search…" autocomplete="off" />
+      <div class="fh-lpop-list" role="group"></div>
+      <div class="fh-lpop-acts"><button type="button" class="ghost-dark" data-act="clear">Clear</button><button type="button" class="ghost-dark fh-lpop-done" data-act="done">Done</button></div>`;
+    document.body.appendChild(listPop);
+    listPop.querySelector('.fh-lpop-x').addEventListener('click', closeListPop);
+    listPop.querySelector('[data-act=done]').addEventListener('click', closeListPop);
+    listPop.querySelector('[data-act=clear]').addEventListener('click', () => {
+      document.getElementById(`${listPop._sel.id}-x`)?.click();
+      fillListPop();
+    });
+    listPop.querySelector('.fh-lpop-q').addEventListener('input', fillListPop);
+    listPop.addEventListener('change', (ev) => {
+      const cb = ev.target.closest('input[type=checkbox]');
+      if (!cb) return;
+      const opt = [...listPop._sel.options].find((o) => o.value === cb.value);
+      if (opt) opt.selected = cb.checked;
+      updateListSelectionUi(listPop._sel);
+      listPop._sel.dispatchEvent(new Event('change'));
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && !listPop.hidden) closeListPop();
+    });
+  }
+  listPop._sel = sel;
+  listPop._btn = btn;
+  listPop.querySelector('.fh-lpop-h strong').textContent = btn.dataset.title || '';
+  listPop.querySelector('.fh-lpop-q').value = '';
+  fillListPop();
+  const bd = document.createElement('div');
+  bd.className = 'fh-lpop-backdrop';
+  bd.addEventListener('click', closeListPop);
+  document.body.appendChild(bd);
+  listPop._backdrop = bd;
+  listPop.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+  lockPageScroll(true);
+  listPop.querySelector('.fh-lpop-q').focus({ preventScroll: true });
+}
+function fillListPop() {
+  const sel = listPop._sel;
+  const q = listPop.querySelector('.fh-lpop-q').value.trim().toLowerCase();
+  const opts = [...sel.options].filter((o) => !q || o.text.toLowerCase().includes(q));
+  opts.sort((a, b) => (b.selected - a.selected) || a.text.localeCompare(b.text, undefined, { sensitivity: 'base' }));
+  listPop.querySelector('.fh-lpop-list').innerHTML = opts.length
+    ? opts
+        .map((o) => `<label><input type="checkbox" value="${escapeAttr(o.value)}"${o.selected ? ' checked' : ''} /> ${escapeHtml(o.text)}</label>`)
+        .join('')
+    : '<p class="muted">No matches.</p>';
+}
+document.querySelectorAll('.fh-list-open').forEach((btn) => btn.addEventListener('click', () => openListPop(btn)));
 
 disruptRefreshBtn?.addEventListener('click', () => {
   const day = disruptState.day || dateEl.value || todayISO();

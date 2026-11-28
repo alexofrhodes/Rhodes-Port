@@ -11,10 +11,10 @@
     <link rel="icon" href="./icons/icon.svg?v=7dadf276" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png?v=95d62599" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./vendor/rhodes-kit/rk.css?v=555bceff" />
-    <script src="./vendor/rhodes-kit/rk.js?v=7d96278b"></script>
+    <link rel="stylesheet" href="./vendor/rhodes-kit/rk.css?v=69234fa0" />
+    <script src="./vendor/rhodes-kit/rk.js?v=f9ebf883"></script>
     <link rel="stylesheet" href="./css/styles.css?v=dfc77a14" />
-    <link rel="stylesheet" href="./css/ferries.css?v=d19120e0" />
+    <link rel="stylesheet" href="./css/ferries.css?v=a409d5f1" />
   </head>
   <body class="fh-page fh-sidebar-left">
     <div class="atmosphere" aria-hidden="true"></div>
@@ -198,35 +198,39 @@
             </div>
           </section>
 
-          <section class="fh-filter-sec" hidden>
-            <label class="fh-filter-field">Hub <span id="fh-origins-count" class="fh-sel-count" aria-live="polite"></span>
-              <span class="search-wrap fh-list-q">
-                <input type="search" id="fh-origins-q" placeholder="Filter hub…" autocomplete="off" />
+          <section class="fh-filter-sec fh-pick-sec">
+            <div class="fh-filter-field fh-pick-field">
+              <span class="fh-pick-lab">Hub</span>
+              <span class="fh-pick-row-btns">
+                <button type="button" class="ghost-dark fh-list-open" data-list="fh-origins" data-title="Hub" aria-haspopup="dialog"><span id="fh-origins-count" class="fh-sel-count" aria-live="polite">All</span><span aria-hidden="true">▾</span></button>
                 <button type="button" id="fh-origins-x" class="q-clear always" aria-label="Clear hub">×</button>
               </span>
-              <select id="fh-origins" multiple size="5"></select>
-            </label>
-            <label class="fh-filter-field">Other ports <span id="fh-dests-count" class="fh-sel-count" aria-live="polite"></span>
-              <span class="search-wrap fh-list-q">
-                <input type="search" id="fh-dests-q" placeholder="Filter ports…" autocomplete="off" />
-                <button type="button" id="fh-dests-x" class="q-clear always" aria-label="Clear ports">×</button>
+              <span hidden><input type="search" id="fh-origins-q" /><select id="fh-origins" multiple></select></span>
+            </div>
+            <div class="fh-filter-field fh-pick-field">
+              <span class="fh-pick-lab">Other ports</span>
+              <span class="fh-pick-row-btns">
+                <button type="button" class="ghost-dark fh-list-open" data-list="fh-dests" data-title="Other ports" aria-haspopup="dialog"><span id="fh-dests-count" class="fh-sel-count" aria-live="polite">All</span><span aria-hidden="true">▾</span></button>
+                <button type="button" id="fh-dests-x" class="q-clear always" aria-label="Clear other ports">×</button>
               </span>
-              <select id="fh-dests" multiple size="5"></select>
-            </label>
-            <label class="fh-filter-field">Vessels <span id="fh-vessels-count" class="fh-sel-count" aria-live="polite"></span>
-              <span class="search-wrap fh-list-q">
-                <input type="search" id="fh-vessels-q" placeholder="Filter vessels…" autocomplete="off" />
+              <span hidden><input type="search" id="fh-dests-q" /><select id="fh-dests" multiple></select></span>
+            </div>
+            <div class="fh-filter-field fh-pick-field">
+              <span class="fh-pick-lab">Vessels</span>
+              <span class="fh-pick-row-btns">
+                <button type="button" class="ghost-dark fh-list-open" data-list="fh-vessels" data-title="Vessels" aria-haspopup="dialog"><span id="fh-vessels-count" class="fh-sel-count" aria-live="polite">All</span><span aria-hidden="true">▾</span></button>
                 <button type="button" id="fh-vessels-x" class="q-clear always" aria-label="Clear vessels">×</button>
               </span>
-              <select id="fh-vessels" multiple size="5"></select>
-            </label>
-            <label class="fh-filter-field">Company <span id="fh-companies-count" class="fh-sel-count" aria-live="polite"></span>
-              <span class="search-wrap fh-list-q">
-                <input type="search" id="fh-companies-q" placeholder="Filter companies…" autocomplete="off" />
-                <button type="button" id="fh-companies-x" class="q-clear always" aria-label="Clear companies">×</button>
+              <span hidden><input type="search" id="fh-vessels-q" /><select id="fh-vessels" multiple></select></span>
+            </div>
+            <div class="fh-filter-field fh-pick-field">
+              <span class="fh-pick-lab">Company</span>
+              <span class="fh-pick-row-btns">
+                <button type="button" class="ghost-dark fh-list-open" data-list="fh-companies" data-title="Company" aria-haspopup="dialog"><span id="fh-companies-count" class="fh-sel-count" aria-live="polite">All</span><span aria-hidden="true">▾</span></button>
+                <button type="button" id="fh-companies-x" class="q-clear always" aria-label="Clear company">×</button>
               </span>
-              <select id="fh-companies" multiple size="5"></select>
-            </label>
+              <span hidden><input type="search" id="fh-companies-q" /><select id="fh-companies" multiple></select></span>
+            </div>
           </section>
 
           <ul id="loc-list" class="fh-local-list muted"></ul>
@@ -255,9 +259,8 @@
     </div>
     <footer class="fh-foot no-print">
       <span class="fh-foot-app">Rhodes Ferries · Rhodes Port Tracker</span>
-      <span id="fh-status" class="fh-foot-status" aria-live="polite">Ready</span>
       <span id="fh-updated" class="rk-stamp" hidden></span>
-      <span>Schedules: <a href="https://www.ferryhopper.com/" target="_blank" rel="noopener">Ferryhopper</a></span>
+      <span id="fh-status" class="fh-foot-status" aria-live="polite"></span>
     </footer>
     </div>
     </div>
@@ -329,6 +332,6 @@
     </dialog>
 
     <script type="module" src="./js/nav.js?v=21055866"></script>
-    <script type="module" src="./js/ferries.js?v=864389bc"></script>
+    <script type="module" src="./js/ferries.js?v=2649168a"></script>
   </body>
 </html>

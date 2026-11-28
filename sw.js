@@ -1,5 +1,5 @@
 /* Service worker: offline app shell + bounded data cache. Never intercepts /api/ (slow AIS). */
-const SHELL_CACHE = "rpa-shell-c907b450";
+const SHELL_CACHE = "rpa-shell-7e40598d";
 const DATA_CACHE = "rpa-data-v1";
 const DATA_MAX = 80; // newest day/month files kept for offline use
 

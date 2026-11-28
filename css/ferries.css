@@ -2754,10 +2754,6 @@ body.fh-board-mode .fh-foot {
   display: none;
 }
 
-/* Hub / ports / vessels / company lists are gone from the UI (search covers them) */
-.fh-filter-sec[hidden] {
-  display: none !important;
-}
 
 .fh-icon-btn svg {
   width: 12px;
@@ -2918,4 +2914,146 @@ body.fh-board-fit-shrink .fh-vessel-block .fh-vessel-head h4 {
   height: 1.6rem;
   padding-top: 0;
   padding-bottom: 0;
+}
+
+/* ---------- Filters: Hub / Other ports / Vessels / Company open a popup ---------- */
+.fh-pick-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.fh-pick-row-btns {
+  display: flex;
+  align-items: stretch;
+}
+.fh-list-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.3rem;
+  text-align: left;
+  border-radius: 4px 0 0 4px;
+  min-height: 0;
+  padding: 0.25rem 0.45rem;
+}
+.fh-list-open .fh-sel-count {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+  font-weight: 400;
+}
+.fh-list-open.has-pick {
+  border-color: var(--sea-mid, #146377);
+  font-weight: 700;
+}
+.fh-list-open.has-pick .fh-sel-count {
+  font-weight: 700;
+}
+.fh-pick-row-btns .q-clear {
+  height: auto;
+}
+.fh-lpop-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2990;
+  background: rgba(10, 61, 74, 0.35);
+}
+.fh-lpop {
+  position: fixed;
+  z-index: 3000;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(22rem, calc(100vw - 1.5rem));
+  max-height: min(80vh, 34rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.6rem 0.7rem;
+  background: #fff;
+  color: #14222a;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  overscroll-behavior: contain;
+}
+.fh-lpop[hidden] {
+  display: none;
+}
+.fh-lpop-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.fh-lpop-x {
+  border: 0;
+  background: none;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+}
+.fh-lpop-q {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--line, #d5e0dd);
+  border-radius: 6px;
+}
+.fh-lpop-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+}
+.fh-lpop-list label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.2rem;
+  border-bottom: 1px solid #eef3f2;
+  cursor: pointer;
+}
+.fh-lpop-acts {
+  display: flex;
+  justify-content: space-between;
+}
+.fh-lpop-done {
+  background: var(--sea-mid, #146377);
+  color: #fff;
+  border-color: var(--sea-mid, #146377);
+}
+
+/* Any popup open (filters, Disruptions): the page underneath does not scroll */
+html.fh-popup-open,
+html.fh-popup-open body,
+html.fh-popup-open .fh-board,
+html.fh-popup-open .fh-main,
+html.fh-popup-open .fh-filters {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+.fh-disrupt-dlg,
+.fh-disrupt-dlg-body {
+  overscroll-behavior: contain;
+}
+
+/* Disruptions: a bigger warning icon and count */
+.fh-disrupt-icon {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.fh-strip-search .fh-disrupt-count {
+  font-size: 0.8rem;
+  min-width: 1.35rem;
+}
+
+/* Bottom bar: app + data time; the status line only appears for errors */
+.fh-foot-status:not(.error) {
+  display: none;
 }
