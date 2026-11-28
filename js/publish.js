@@ -228,8 +228,6 @@ export async function initPublish() {
   btn.type = 'button';
   btn.className = 'nav-about pub-btn';
   btn.textContent = 'Publish';
-  btn.style.width = 'auto';
-  btn.style.padding = '0 .5rem';
   markButton(btn, data);
   btn.addEventListener('click', () => openDialog(btn));
   const about = nav.querySelector('#about-btn');

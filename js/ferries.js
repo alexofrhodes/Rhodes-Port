@@ -3761,7 +3761,27 @@ function closeFiltersDrawer() {
   setFiltersOpen(false);
 }
 
+/* Desktop: Filters shows / hides the Display–Filters sidebar (remembered). Phones: drawer. */
+const deskQuery = window.matchMedia('(min-width: 900px)');
+function setSideHidden(hidden) {
+  document.body.classList.toggle('fh-side-hidden', hidden);
+  if (deskQuery.matches) filtersToggle?.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+  try {
+    localStorage.setItem('fh_side_hidden', hidden ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
+}
+try {
+  setSideHidden(localStorage.getItem('fh_side_hidden') === '1');
+} catch {
+  /* ignore */
+}
 filtersToggle?.addEventListener('click', () => {
+  if (deskQuery.matches) {
+    setSideHidden(!document.body.classList.contains('fh-side-hidden'));
+    return;
+  }
   setFiltersOpen(!document.body.classList.contains('fh-filters-open'));
 });
 filtersScrim?.addEventListener('click', closeFiltersDrawer);

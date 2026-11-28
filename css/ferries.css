@@ -373,7 +373,7 @@ body.fh-is-dragging {
 /* Compact trip controls: + (add the whole voyage) and ⋮ stops (pick one stop in a popover). */
 .fh-icon-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 2px;
-  height: 22px; min-width: 24px; padding: 0 3px; vertical-align: middle;
+  height: 18px; min-width: 20px; padding: 0 2px; vertical-align: middle;
   border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--sea-deep);
   font: inherit; font-size: 10px; line-height: 1; cursor: pointer;
 }
@@ -2626,7 +2626,7 @@ body.fh-static .fh-strip-d {
 @media (pointer: coarse) {
   .seg-btn, .ghost, .ghost-dark { min-height: 32px; }
   .fh-act, .fh-stop-chip { min-height: 30px; padding: 0 10px; }
-  .fh-icon-btn { height: 30px; min-width: 32px; }
+  .fh-icon-btn { height: 24px; min-width: 26px; }
   .fh-stop-pop button { padding: 11px 12px; }
 }
 .fh-earlier { margin: 6px 0; }
@@ -2756,4 +2756,93 @@ body.fh-board-mode .fh-foot {
 /* Hub / ports / vessels / company lists are gone from the UI (search covers them) */
 .fh-filter-sec[hidden] {
   display: none !important;
+}
+
+.fh-icon-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Top bar: Publish and About the same height as the links, vertically centred */
+.fh-page .app-nav .nav-about,
+.app-nav .pub-btn {
+  width: auto;
+  align-self: center;
+  margin-top: 0;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Fit (agenda / week office tables): fixed widths for the badge and the + / stops column */
+body.fh-board-fit-shrink .fh-day-table th.dir,
+body.fh-board-fit-shrink .fh-day-table td.dir {
+  width: 4.2em;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+body.fh-board-fit-shrink .fh-day-table .fh-pick-th,
+body.fh-board-fit-shrink .fh-day-table .fh-pick-td {
+  width: 52px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+@media (pointer: coarse) {
+  body.fh-board-fit-shrink .fh-day-table .fh-pick-th,
+  body.fh-board-fit-shrink .fh-day-table .fh-pick-td {
+    width: 66px;
+  }
+}
+
+/* Fit (vessels): wrap instead of cutting columns off */
+body.fh-board-fit-shrink .fh-vessel-week-col {
+  overflow: visible;
+}
+body.fh-board-fit-shrink .fh-vessel-table {
+  width: 100%;
+  max-width: 100%;
+  table-layout: auto;
+}
+body.fh-board-fit-shrink .fh-vessel-table th,
+body.fh-board-fit-shrink .fh-vessel-table td {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  padding: 1px 2px;
+  width: auto;
+}
+body.fh-board-fit-shrink .fh-vessel-table td:first-child {
+  overflow-wrap: break-word;
+}
+/* Narrow week grid: "Arr" / "Dep" headers (CSS only, so Copy / Export keep the full words) */
+.fh-vessels-week-mode .fh-vessel-table th:nth-child(2),
+.fh-vessels-week-mode .fh-vessel-table th:nth-child(3) {
+  font-size: 0;
+}
+.fh-vessels-week-mode .fh-vessel-table th:nth-child(2)::after,
+.fh-vessels-week-mode .fh-vessel-table th:nth-child(3)::after {
+  font-size: 0.68rem;
+}
+.fh-vessels-week-mode .fh-vessel-table th:nth-child(2)::after {
+  content: "Arr";
+}
+.fh-vessels-week-mode .fh-vessel-table th:nth-child(3)::after {
+  content: "Dep";
+}
+body.fh-board-fit-shrink .fh-vessel-table th {
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+/* Desktop: Filters button hides / shows the sidebar */
+.fh-strip-search .fh-filters-btn[aria-expanded="true"] {
+  background: rgba(232, 244, 242, 0.18);
+}
+@media (min-width: 900px) {
+  body.fh-side-hidden .fh-filters {
+    display: none !important;
+  }
 }

@@ -18,6 +18,7 @@ except Exception:
 
 class Server(http.server.ThreadingHTTPServer):
     allow_reuse_address = False  # Python's default would let us silently share a busy port on Windows
+    request_queue_size = 128  # default 5 refuses connections when the page loads many data files at once
 
     def server_bind(self):
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
@@ -28,6 +29,7 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    disable_nagle_algorithm = True  # no ~200 ms delayed-ACK stall per request on Windows
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
                       ".js": "text/javascript", ".mjs": "text/javascript", ".webmanifest": "application/manifest+json",
                       ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".md": "text/markdown"}
