@@ -1161,3 +1161,17 @@ tbody tr.row-cruise.selected {
     display: none !important;
   }
 }
+
+/* Site logo at the start of the top bar (inserted by nav.js) */
+.app-nav .nav-logo-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 !important;
+  background: none !important;
+  flex: 0 0 auto;
+}
+.app-nav .nav-logo {
+  width: 26px;
+  height: 26px;
+  display: block;
+}

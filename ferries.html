@@ -28,27 +28,6 @@
     </nav>
     <div class="app-stage">
     <header class="top fh-top">
-      <div class="fh-strip fh-strip-a">
-        <div class="brand-block">
-          <img class="brand-mark" src="./icons/icon-32.png?v=8032f294" width="32" height="32" alt="" />
-          <div class="brand-text">
-            <h1>Rhodes Ferries</h1>
-            <p id="fh-status" class="status index-count" aria-live="polite">Ready</p>
-            <p class="fh-credit"><span id="fh-updated" class="rk-stamp" hidden></span> <span class="muted">Schedules: <a href="https://www.ferryhopper.com/" target="_blank" rel="noopener">Ferryhopper</a></span></p>
-          </div>
-        </div>
-        <button type="button" id="fh-disrupt-btn" class="ghost fh-disrupt-btn" aria-haspopup="dialog" title="Ferryhopper service alerts">
-          Disruptions <span id="fh-disrupt-count" class="fh-disrupt-count">0</span>
-        </button>
-        <button type="button" id="fh-filters-toggle" class="ghost fh-filters-btn fh-mobile-only" aria-expanded="false" aria-controls="fh-filters">
-          Filters <span id="fh-filters-badge" class="fh-filters-badge" hidden></span>
-        </button>
-      </div>
-      <div class="fh-compact-bar">
-        <button type="button" id="fh-compact-toggle" class="ghost fh-compact-toggle" aria-expanded="false" aria-controls="fh-controls-panel">
-          <span id="fh-compact-label">Today · Agenda</span> <span aria-hidden="true">▾</span>
-        </button>
-      </div>
       <div class="controls fh-controls" id="fh-controls-panel">
         <div class="fh-ctrl-row fh-ctrl-range fh-strip-b" role="group" aria-label="When">
           <span class="fh-ctrl-tag">When</span>
@@ -100,9 +79,15 @@
         </div>
         <div class="fh-table-search no-print fh-strip-search">
           <span class="search-wrap">
-            <input type="search" id="fh-q" placeholder="Search… (space = multi)" title="Space-separated partials; all must match" autocomplete="off" />
+            <input type="search" id="fh-q" placeholder="Search… (comma = or)" title="Comma-separated: any term may match (kos, symi). Words in one term must all match (blue star)." autocomplete="off" />
             <button type="button" id="fh-q-x" class="q-clear always" aria-label="Clear table search">×</button>
           </span>
+          <button type="button" id="fh-disrupt-btn" class="ghost fh-disrupt-btn" aria-haspopup="dialog" aria-label="Disruptions" title="Ferryhopper service alerts">
+            <span class="fh-disrupt-label">Disruptions</span><span class="fh-disrupt-icon" aria-hidden="true">⚠</span> <span id="fh-disrupt-count" class="fh-disrupt-count">0</span>
+          </button>
+          <button type="button" id="fh-filters-toggle" class="ghost fh-filters-btn fh-mobile-only" aria-expanded="false" aria-controls="fh-filters">
+            Filters <span id="fh-filters-badge" class="fh-filters-badge" hidden></span>
+          </button>
         </div>
       </div>
     </header>
@@ -213,7 +198,7 @@
             </div>
           </section>
 
-          <section class="fh-filter-sec">
+          <section class="fh-filter-sec" hidden>
             <label class="fh-filter-field">Hub <span id="fh-origins-count" class="fh-sel-count" aria-live="polite"></span>
               <span class="search-wrap fh-list-q">
                 <input type="search" id="fh-origins-q" placeholder="Filter hub…" autocomplete="off" />
@@ -244,9 +229,6 @@
             </label>
           </section>
 
-          <p class="muted fh-hint">
-            Rhodes hub includes Kamiros Skala. Leaving = From hub · Returning = To hub.
-          </p>
           <ul id="loc-list" class="fh-local-list muted"></ul>
         </div>
         </div>
@@ -259,6 +241,7 @@
 
     <div id="fh-trip-dock" class="fh-trip-dock no-print" hidden>
       <button type="button" id="fh-trip-toggle" class="ghost-dark fh-trip-toggle" aria-expanded="false" aria-controls="fh-trip-bar" title="Show or hide trip picker">Trip ▸</button>
+      <a id="fh-book-selected" class="ghost-dark fh-book-selected is-disabled" aria-disabled="true" title="Book the selected outbound and return on Ferryhopper">Book</a>
       <div id="fh-trip-bar" class="fh-trip-bar" hidden>
         <section class="fh-trip-bar-slot" id="fh-pick-out" data-slot="out" tabindex="0" title="Click to arm outbound — next Pick goes here">
           <h3>Outbound</h3>
@@ -268,9 +251,14 @@
           <h3>Return</h3>
           <p class="muted fh-pick-empty">— empty —</p>
         </section>
-        <a id="fh-book-selected" class="ghost-dark fh-book-selected is-disabled" aria-disabled="true">Book selected</a>
       </div>
     </div>
+    <footer class="fh-foot no-print">
+      <span class="fh-foot-app">Rhodes Ferries · Rhodes Port Tracker</span>
+      <span id="fh-status" class="fh-foot-status" aria-live="polite">Ready</span>
+      <span id="fh-updated" class="rk-stamp" hidden></span>
+      <span>Schedules: <a href="https://www.ferryhopper.com/" target="_blank" rel="noopener">Ferryhopper</a></span>
+    </footer>
     </div>
     </div>
 

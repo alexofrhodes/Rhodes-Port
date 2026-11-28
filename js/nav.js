@@ -20,5 +20,11 @@ if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
   import('./publish.js').then((m) => m.initPublish()).catch(() => {});
 }
 
+/* Site logo first in the top bar (links left, About right). */
+const navEl = document.querySelector('.app-nav');
+if (navEl && !navEl.querySelector('.nav-logo')) {
+  navEl.insertAdjacentHTML('afterbegin', '<a href="./ferries.html" class="nav-logo-link" aria-label="Rhodes Ferries home"><img class="nav-logo" src="./icons/icon-32.png" width="26" height="26" alt="Rhodes Ferries" /></a>');
+}
+
 /* Rhodes apps switcher (Bus · Ferries · Guide). */
 if (window.RK) window.RK.switcher(document.getElementById('fh-apps'), 'ferries');

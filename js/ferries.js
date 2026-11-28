@@ -380,14 +380,12 @@ function matchesShowDirection(r, dir, hubs) {
 }
 
 function filteredSailings() {
-  const dests = selectedValues(destsEl);
-  const vessels = selectedValues(vesselsEl);
-  const companies = selectedValues(companiesEl);
-  const tokens = (document.getElementById('fh-q')?.value || '')
+  // Search: comma = OR between terms ("kos, symi"); words inside one term must all match ("blue star").
+  const terms = (document.getElementById('fh-q')?.value || '')
     .toLowerCase()
-    .replace(/,/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
+    .split(',')
+    .map((t) => t.trim().split(/\s+/).filter(Boolean))
+    .filter((words) => words.length);
   const hubs = hubNames();
   const showDir = 'both';
   let rows = state.sailings.slice();
@@ -395,24 +393,12 @@ function filteredSailings() {
   if (showDir === 'out' || showDir === 'in') {
     rows = rows.filter((r) => matchesShowDirection(r, showDir, hubs));
   }
-  if (dests.length) {
-    const set = new Set(dests.map((d) => portKey(d)));
-    rows = rows.filter((r) => set.has(portKey(r.dest)) || set.has(portKey(r.origin)));
-  }
-  if (vessels.length) {
-    const set = new Set(vessels.map((v) => v.toUpperCase()));
-    rows = rows.filter((r) => set.has(String(r.vessel || '').toUpperCase()));
-  }
-  if (companies.length) {
-    const set = new Set(companies.map((c) => c.toUpperCase()));
-    rows = rows.filter((r) => set.has(String(r.operator || '').toUpperCase()));
-  }
-  if (tokens.length) {
+  if (terms.length) {
     rows = rows.filter((r) => {
       const blob = [r.vessel, r.operator, r.origin, r.dest, r.via, r.depart, r.arrive, r.price]
         .join(' ')
         .toLowerCase();
-      return tokens.every((t) => blob.includes(t));
+      return terms.some((words) => words.every((w) => blob.includes(w)));
     });
   }
   rows = rows.filter((r) => inTimeWindow(r));
@@ -1317,7 +1303,7 @@ async function loadPorts() {
   } catch {
     /* ignore */
   }
-  const selectedRaw = prefs.origins?.length ? prefs.origins : ['Rhodes'];
+  const selectedRaw = ['Rhodes']; // hub list removed from the UI; Kamiros Skala is folded in automatically
   const selected = [...new Set(selectedRaw.map(canonicalHubName).filter(Boolean))];
   if (!selected.length) selected.push('Rhodes');
   prefs.origins = selected;
@@ -1437,7 +1423,7 @@ async function loadConnections() {
   const prefs = JSON.parse(localStorage.getItem('fh_prefs') || '{}');
   fillSelect(destsEl, all, {
     labelFn: (d) => (d.code ? `${d.name} (${d.code})` : d.name),
-    selected: prefs.dests || [],
+    selected: [], // port list removed from the UI; search covers it
   });
 }
 
@@ -1991,7 +1977,7 @@ async function refreshLocalList() {
       });
     });
   } catch {
-    locListEl.innerHTML = '<li>Could not load local list.</li>';
+    locListEl.innerHTML = ''; // no manager API (static server / GitHub Pages): nothing to list
   }
 }
 
@@ -2305,12 +2291,12 @@ function renderTripSide() {
     const url = bookingUrlForPicks(state.tripPicks.out, state.tripPicks.in);
     if (url) {
       both.href = url;
-      both.textContent = 'Book selected';
+      both.textContent = 'Book';
       both.removeAttribute('aria-disabled');
       both.classList.remove('is-disabled');
     } else {
       both.removeAttribute('href');
-      both.textContent = 'Book selected';
+      both.textContent = 'Book';
       both.setAttribute('aria-disabled', 'true');
       both.classList.add('is-disabled');
     }
@@ -3138,7 +3124,6 @@ function render() {
       card.querySelector('.fh-det')?.click();
     });
   });
-  syncCompactBar();
   mainEl.querySelectorAll('.fh-month-cell[data-day]').forEach((cell) => {
     cell.addEventListener('click', () => {
       dateEl.value = cell.dataset.day;
@@ -3999,27 +3984,11 @@ function setBoardMode(on) {
   document.documentElement.requestFullscreen?.().catch(() => {});
 }
 
-/* ---------- Compact controls bar (phones) ---------- */
-function syncCompactBar() {
-  const el = document.getElementById('fh-compact-label');
-  if (!el) return;
-  const d = new Date(`${focusDate()}T12:00:00`);
-  const day = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  const view = normalizeView(state.view);
-  el.textContent = `${day} · ${view.charAt(0).toUpperCase()}${view.slice(1)}`;
-}
-
 function initExtras() {
   startLiveToday();
   document.getElementById('fh-board-mode')?.addEventListener('click', () => setBoardMode(!state.boardMode));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && state.boardMode) setBoardMode(false);
-  });
-  document.getElementById('fh-compact-toggle')?.addEventListener('click', () => {
-    const open = !document.body.classList.contains('fh-controls-open');
-    document.body.classList.toggle('fh-controls-open', open);
-    document.getElementById('fh-compact-toggle')?.setAttribute('aria-expanded', String(open));
-    syncStickyTop();
   });
   if (window.RK) {
     window.RK.themeControl(document.getElementById('fh-theme'));

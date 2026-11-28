@@ -302,13 +302,13 @@ body.fh-is-dragging {
 }
 
 .fh-trip-bar {
-  flex: 0 1 auto;
-  display: flex;
-  flex-wrap: wrap;
+  /* Outbound | Return always side by side (also on phones once a trip is picked). */
+  flex: 1 1 18rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: stretch;
-  gap: 0.35rem 0.45rem;
-  width: max-content;
-  max-width: min(100%, 36rem);
+  gap: 0.35rem;
+  max-width: 36rem;
   box-sizing: border-box;
 }
 
@@ -317,9 +317,7 @@ body.fh-is-dragging {
 }
 
 .fh-trip-bar-slot {
-  flex: 0 1 auto;
-  min-width: 9rem;
-  max-width: 16rem;
+  min-width: 0;
   border: 1px solid var(--line, #d5e0dd);
   border-radius: 6px;
   padding: 0.3rem 0.45rem;
@@ -359,7 +357,7 @@ body.fh-is-dragging {
   font-size: 0.72rem;
 }
 
-.fh-trip-bar .fh-book-selected {
+.fh-trip-dock .fh-book-selected {
   flex: 0 0 auto;
   align-self: center;
   padding: 0.35rem 0.65rem;
@@ -367,7 +365,7 @@ body.fh-is-dragging {
   white-space: nowrap;
 }
 
-.fh-trip-bar .fh-book-selected.is-disabled {
+.fh-trip-dock .fh-book-selected.is-disabled {
   opacity: 0.45;
   pointer-events: none;
 }
@@ -2626,7 +2624,7 @@ body.fh-static .fh-strip-d {
 
 .fh-pick-td { white-space: nowrap; }
 @media (pointer: coarse) {
-  .seg-btn, .ghost, .ghost-dark { min-height: 44px; }
+  .seg-btn, .ghost, .ghost-dark { min-height: 32px; }
   .fh-act, .fh-stop-chip { min-height: 30px; padding: 0 10px; }
   .fh-icon-btn { height: 30px; min-width: 32px; }
   .fh-stop-pop button { padding: 11px 12px; }
@@ -2642,20 +2640,13 @@ body.fh-static .fh-strip-d {
 .fh-credit .muted, .fh-credit .rk-stamp { color: inherit; opacity: 1; }
 .fh-credit a { color: inherit; }
 .fh-now-btn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
-.fh-apps { margin-left: auto; display: inline-flex; align-items: center; }
+.fh-apps { display: inline-flex; align-items: center; }
 .app-nav .rk-apps > summary { color: #e8f4f2; }
 .fh-board-btn { width: 100%; margin-top: 8px; }
 
-.fh-compact-bar { display: none; }
-@media (max-width: 640px) {
-  .fh-compact-bar { display: block; padding: 0 0.75rem 0.4rem; }
-  .fh-compact-toggle { width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
-  body:not(.fh-controls-open) #fh-controls-panel { display: none; }
-}
 
 body.fh-board-mode .app-nav,
 body.fh-board-mode .fh-controls,
-body.fh-board-mode .fh-compact-bar,
 body.fh-board-mode .fh-filters,
 body.fh-board-mode .fh-filters-scrim,
 body.fh-board-mode .fh-trip-dock,
@@ -2681,4 +2672,88 @@ body.fh-board-mode .fh-day-head { font-size: 30px; }
   white-space: nowrap;
   padding: 0.2rem 0.5rem;
   font-size: 0.78rem;
+}
+
+/* ---------- Top bar: logo + links left, About right ---------- */
+.fh-page .app-nav .nav-about {
+  margin-left: auto;
+  align-self: center;
+  margin-top: 0;
+  line-height: 1.2;
+}
+.fh-page .app-nav .pub-btn + .nav-about {
+  margin-left: 0;
+}
+
+/* ---------- Search row: search + Disruptions + Filters ---------- */
+.fh-strip-search {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.fh-strip-search .search-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fh-strip-search .fh-disrupt-btn,
+.fh-strip-search .fh-filters-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.fh-disrupt-icon {
+  display: none;
+}
+@media (max-width: 640px) {
+  /* Phones: icon + count so the search box keeps its width */
+  .fh-disrupt-label {
+    display: none;
+  }
+  .fh-disrupt-icon {
+    display: inline;
+  }
+}
+
+/* ---------- Bottom bar: app, status, data time ---------- */
+.fh-foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.75rem;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  background: #0a3d4a;
+  color: rgba(232, 244, 242, 0.85);
+}
+.fh-foot a {
+  color: inherit;
+}
+.fh-foot-app {
+  font-weight: 700;
+}
+.fh-foot-status {
+  flex: 1 1 12rem;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fh-foot-status.error {
+  color: #ffb4a8;
+}
+.fh-foot .rk-stamp {
+  color: inherit;
+  opacity: 1;
+}
+body.fh-board-mode .fh-foot {
+  display: none;
+}
+
+/* Hub / ports / vessels / company lists are gone from the UI (search covers them) */
+.fh-filter-sec[hidden] {
+  display: none !important;
 }
