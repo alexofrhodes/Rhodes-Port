@@ -20,11 +20,17 @@ if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
   import('./publish.js').then((m) => m.initPublish()).catch(() => {});
 }
 
-/* Site logo first in the top bar (links left, About right). */
+/* Top bar: Rhodes apps rose, then the site logo + short name (home), then the page links, About right. */
 const navEl = document.querySelector('.app-nav');
 if (navEl && !navEl.querySelector('.nav-logo')) {
-  navEl.insertAdjacentHTML('afterbegin', '<a href="./ferries.html" class="nav-logo-link" aria-label="Rhodes Ferries home"><img class="nav-logo" src="./icons/icon-32.png" width="26" height="26" alt="Rhodes Ferries" /></a>');
+  const home = '<a href="./ferries.html" class="nav-logo-link" aria-label="Rhodes Port home"><img class="nav-logo" src="./icons/icon-32.png" width="26" height="26" alt="" /><span class="nav-site-name">Rhodes Port</span></a>';
+  const apps = navEl.querySelector('#fh-apps');
+  if (apps) apps.insertAdjacentHTML('afterend', home);
+  else navEl.insertAdjacentHTML('afterbegin', home);
 }
+
+/* Pinch zoom + text selection (Settings in About; shared by the Rhodes apps). */
+if (window.RK && window.RK.applyViewPrefs) window.RK.applyViewPrefs({ zoom: true, select: true });
 
 /* Rhodes apps switcher (Bus · Ferries · Guide). */
 if (window.RK) window.RK.switcher(document.getElementById('fh-apps'), 'ferries');

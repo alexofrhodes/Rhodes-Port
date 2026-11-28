@@ -34,12 +34,17 @@ export function openAbout({ desc, showQr = true } = {}) {
           </div>
         </div>
         <p class="about-desc" data-about-desc></p>
+        <div class="about-group about-prefs">
+          <p class="about-kicker">Settings</p>
+          <div data-about-prefs></div>
+        </div>
         <div class="about-qr" data-about-qr hidden>
           <p class="about-qr-caption">Scan to open site</p>
           <img src="${SITE_QR_SRC}" width="96" height="96" alt="QR code for this site" />
         </div>
       </div>`;
     document.body.appendChild(root);
+    if (window.RK && window.RK.viewPrefsControl) window.RK.viewPrefsControl(root.querySelector('[data-about-prefs]'));
     const close = () => root.classList.add('hidden');
     root.querySelectorAll('[data-about-close]').forEach((el) => el.addEventListener('click', close));
     document.addEventListener('keydown', (ev) => {

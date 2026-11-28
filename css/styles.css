@@ -1175,3 +1175,9 @@ tbody tr.row-cruise.selected {
   height: 26px;
   display: block;
 }
+
+/* Short site name next to the logo */
+.app-nav .nav-logo-link { gap: 6px; text-decoration: none; }
+.app-nav .nav-site-name { color: var(--foam, #e8f4f2); font-weight: 800; font-size: 0.85rem; white-space: nowrap; }
+.about-prefs { padding: 8px 0; }
+.about-prefs .rk-pref { font-size: 0.9rem; }
