@@ -116,12 +116,40 @@
   };
 
   /* ---------- "Data updated" stamp ---------- */
+  /* "dd mmm, hh:mm" (06 Nov, 15:22). Another year: the year replaces the time (06 Nov 2025),
+     same length, and an old file's time of day does not matter. */
   RK.formatStamp = function (iso) {
-    var d = new Date(iso);
+    var d = iso instanceof Date ? iso : new Date(iso);
     if (isNaN(d)) return '';
+    var day = String(d.getDate()).padStart(2, '0');
     var mon = d.toLocaleString('en-GB', { month: 'short' });
+    if (d.getFullYear() !== new Date().getFullYear()) return day + ' ' + mon + ' ' + d.getFullYear();
     var hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
-    return d.getDate() + ' ' + mon + ', ' + hh + ':' + mm;
+    return day + ' ' + mon + ', ' + hh + ':' + mm;
+  };
+
+  /* Bottom info line, the same on every site: "App 28 Nov, 14:05 · Data 06 Nov, 15:22".
+     parts = [['App', iso], ['Data', iso]]; parts without a date are left out. */
+  RK.infoBar = function (el, parts) {
+    if (!el) return;
+    var txt = (parts || [])
+      .map(function (p) { var s = p && p[1] ? RK.formatStamp(p[1]) : ''; return s ? p[0] + ' ' + s : ''; })
+      .filter(Boolean)
+      .join(' · ');
+    el.textContent = txt;
+    el.hidden = !txt;
+    el.classList.add('rk-info');
+  };
+  /* Newest Last-Modified of a few files (for the "App" time); resolves to a Date or null. */
+  RK.lastModified = function (urls) {
+    return Promise.all((urls || []).map(function (u) {
+      return fetch(u, { method: 'HEAD', cache: 'no-cache' })
+        .then(function (r) { return Date.parse(r.headers.get('last-modified') || '') || 0; })
+        .catch(function () { return 0; });
+    })).then(function (list) {
+      var ms = Math.max.apply(null, list.concat(0));
+      return ms ? new Date(ms) : null;
+    });
   };
   RK.dataStamp = function (el, iso, label) {
     if (!el) return;

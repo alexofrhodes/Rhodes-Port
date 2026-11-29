@@ -713,8 +713,9 @@ function officeBucketHtml(bucketRows, { showEmpty } = {}) {
         wrapClass: 'fh-card-body',
         localPill: r.source === 'Local',
         pickKey: key,
+        links: opLinks(r),
       });
-      return `<article ${attrs}>${block}${opLinks(r)}</article>`;
+      return `<article ${attrs}>${block}</article>`;
     })
     .join('');
   return `${table}<div class="fh-day-cards">${cards}</div>`;
@@ -1141,7 +1142,7 @@ ${escapeHtml(r.origin || '—')} → ${escapeHtml(r.dest || '—')}</p>`;
 
 function applySmartDisplay() {
   const v = normalizeView(state.view);
-  const smart = state.smartDisplay !== false;
+  const smart = true; // the 'Only options for this view' switch was removed: always on
   const show = {
     smart: true,
     group: !smart || ['agenda', 'week', 'month'].includes(v),
@@ -1543,6 +1544,19 @@ async function loadDisruptions(day, { refresh = false } = {}) {
   }
 }
 
+/* Bottom line: "App 28 Nov, 14:05 · Data 06 Nov, 15:22" (rhodes-kit, same on every site). */
+function renderInfoBar() {
+  if (window.RK && window.RK.infoBar) {
+    window.RK.infoBar(document.getElementById('fh-info'), [['App', state.appUpdated], ['Data', state.dataUpdated]]);
+  }
+}
+if (window.RK && window.RK.lastModified) {
+  window.RK.lastModified(['ferries.html', 'js/ferries.js', 'css/ferries.css']).then((d) => {
+    state.appUpdated = d;
+    renderInfoBar();
+  });
+}
+
 /* Popups lock the page underneath (wheel / swipe over them must not scroll the board). */
 function lockPageScroll(on) {
   document.documentElement.classList.toggle('fh-popup-open', !!on);
@@ -1722,7 +1736,7 @@ async function loadSailings({ signal, quiet = false } = {}) {
     if (seq !== loadSeq) return;
     state.sailings = annotateItineraryVia((data.sailings || []).map((r) => ({ ...r })));
     state.dataUpdated = data.updated || data.retrieved_at || '';
-    if (window.RK) window.RK.dataStamp(document.getElementById('fh-updated'), state.dataUpdated);
+    renderInfoBar();
     state.missing = data.missing || [];
     syncVesselOptions();
     const miss = state.missing.length
@@ -2127,20 +2141,13 @@ function phoneHref(contact) {
   return m ? `tel:${m[0].replace(/[^\d+]/g, '')}` : '';
 }
 
-/** One consistent action row: Book · Call · Website · Schedules · Details · Calendar · Share. */
-function actionsHtml(r, { book = '', tripId = '', schedules = '', site = '', contact = '' } = {}) {
-  const key = registerPick(r);
+/** Card links (right end of the + / stops row): Call and the operator's Website. */
+function actionsHtml(r, { site = '', contact = '' } = {}) {
   const a = [];
-  if (book) a.push(`<a class="fh-act fh-act-primary" href="${escapeAttr(book)}" target="_blank" rel="noopener">Book</a>`);
   const tel = phoneHref(contact);
   if (tel) a.push(`<a class="fh-act" href="${escapeAttr(tel)}" title="${escapeAttr(contact)}">Call</a>`);
-  else if (contact) a.push(`<span class="fh-act fh-act-text">${escapeHtml(contact)}</span>`);
   if (site) a.push(`<a class="fh-act" href="${escapeAttr(site)}" target="_blank" rel="noopener">Website</a>`);
-  if (schedules) a.push(`<a class="fh-act" href="${escapeAttr(schedules)}" target="_blank" rel="noopener">Schedules</a>`);
-  if (tripId) a.push(`<button type="button" class="fh-act fh-det" data-id="${escapeAttr(tripId)}">Details</button>`);
-  a.push(`<button type="button" class="fh-act" data-ics="${escapeAttr(key)}">Calendar</button>`);
-  a.push(`<button type="button" class="fh-act" data-share="${escapeAttr(key)}">Share</button>`);
-  return `<div class="fh-actions">${a.join('')}</div>`;
+  return a.length ? `<span class="fh-card-links">${a.join('')}</span>` : '';
 }
 
 function voyageLinks(v) {
@@ -2714,7 +2721,7 @@ function segHtml(text, bold) {
   return bold ? `<strong>${t}</strong>` : t;
 }
 
-function formatLegBlockHtml(vals, { wrapClass = '', localPill = false, outerAttrs = '', pickKey = '', stopKeys = null } = {}) {
+function formatLegBlockHtml(vals, { wrapClass = '', localPill = false, outerAttrs = '', pickKey = '', stopKeys = null, links = '' } = {}) {
   const vis = state.fieldVisible;
   const bld = state.fieldBold;
   let line1 = `${dirBadge(vals.mark || '')} `;
@@ -2740,7 +2747,7 @@ function formatLegBlockHtml(vals, { wrapClass = '', localPill = false, outerAttr
   }
   const line2 = line2Parts.join(' · ');
   const open = outerAttrs || `class="${wrapClass}"`;
-  const pick = pickKey ? `<div class="fh-pick-row">${pickBtnHtml(pickKey)}${stopSelectHtml(stopKeys)}</div>` : '';
+  const pick = pickKey || links ? `<div class="fh-pick-row">${pickKey ? pickBtnHtml(pickKey) + stopSelectHtml(stopKeys) : ''}${links}</div>` : '';
   if (!has1 && !line2) return `<div ${open}>—${pick}</div>`;
   let html = `<div ${open}>`;
   if (has1) html += `<div class="fh-leg-line1">${line1}</div>`;
@@ -2802,11 +2809,9 @@ function voyageCardHtml(v) {
     localPill: v.source === 'Local',
     pickKey: key,
     stopKeys: voyageStopKeys(v),
+    links: voyageLinks(v),
   });
-  return `<article ${attrs}>
-    ${block}
-    ${voyageLinks(v)}
-  </article>`;
+  return `<article ${attrs}>${block}</article>`;
 }
 
 function applyTripPickFromKey(key) {
@@ -3728,7 +3733,7 @@ document.getElementById('fh-font')?.addEventListener('input', (e) => {
   }
 });
 try {
-  applyBoardFont(localStorage.getItem('fh-board-font') || '14');
+  applyBoardFont('12'); // font option removed: smallest size
 } catch (_) {
   applyBoardFont(14);
 }
@@ -3880,27 +3885,8 @@ function closeFiltersDrawer() {
   setFiltersOpen(false);
 }
 
-/* Desktop: Filters shows / hides the Display–Filters sidebar (remembered). Phones: drawer. */
-const deskQuery = window.matchMedia('(min-width: 900px)');
-function setSideHidden(hidden) {
-  document.body.classList.toggle('fh-side-hidden', hidden);
-  if (deskQuery.matches) filtersToggle?.setAttribute('aria-expanded', hidden ? 'false' : 'true');
-  try {
-    localStorage.setItem('fh_side_hidden', hidden ? '1' : '0');
-  } catch {
-    /* ignore */
-  }
-}
-try {
-  setSideHidden(localStorage.getItem('fh_side_hidden') === '1');
-} catch {
-  /* ignore */
-}
+/* ⚙ opens the Display / Filters drawer on every screen size. */
 filtersToggle?.addEventListener('click', () => {
-  if (deskQuery.matches) {
-    setSideHidden(!document.body.classList.contains('fh-side-hidden'));
-    return;
-  }
   setFiltersOpen(!document.body.classList.contains('fh-filters-open'));
 });
 filtersScrim?.addEventListener('click', closeFiltersDrawer);
@@ -4097,12 +4083,16 @@ function setBoardMode(on) {
   document.body.classList.toggle('fh-board-mode', state.boardMode);
   document.getElementById('fh-board-mode')?.setAttribute('aria-pressed', String(state.boardMode));
   clearInterval(boardScrollTimer);
+  setFiltersOpen(false);
   if (!state.boardMode) {
     document.querySelector('.fh-board-exit')?.remove();
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    applyBoardFit();
     return;
   }
-  goNow();
+  // Same view and dates as before; Fit so the whole board fits the screen width.
+  document.body.classList.remove('fh-board-fit-scroll');
+  document.body.classList.add('fh-board-fit-shrink');
   if (!document.querySelector('.fh-board-exit')) {
     const exit = document.createElement('button');
     exit.type = 'button';
@@ -4113,7 +4103,8 @@ function setBoardMode(on) {
   }
   let step = 1;
   boardScrollTimer = setInterval(() => {
-    const el = document.scrollingElement || document.documentElement;
+    const el = document.querySelector('.fh-board');
+    if (!el) return;
     const max = el.scrollHeight - el.clientHeight;
     if (max <= 0) return;
     el.scrollTop += step;

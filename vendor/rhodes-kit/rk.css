@@ -131,6 +131,9 @@ html[data-rk-theme="dark"] .rk-keep-colors [style*="background-image"] { filter:
 .rk-apps .rk-apps-menu a[aria-current] { font-weight: 700; color: #0f766e !important; }
 
 .rk-stamp { font: 12px var(--rk-font); opacity: 0.75; }
+/* Bottom info line (RK.infoBar): centred, so the rounded corners of phone screens never cut it */
+.rk-info { display: block; text-align: center; font: 11px/1.4 var(--rk-font); padding: 3px 14px calc(3px + env(safe-area-inset-bottom, 0px)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media print { .rk-info { display: none !important; } }
 
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
 

@@ -751,8 +751,7 @@ body.fh-trip-off .fh-trip-dock,
 body.fh-trip-off .fh-pick-btn,
 body.fh-trip-off .fh-stops-btn,
 body.fh-trip-off .fh-pick-th,
-body.fh-trip-off .fh-pick-td,
-body.fh-trip-off .fh-pick-row {
+body.fh-trip-off .fh-pick-td {
   display: none !important;
 }
 body.fh-trip-off .fh-pickable,
@@ -2659,8 +2658,7 @@ body.fh-board-mode .fh-pick-row,
 body.fh-board-mode .fh-pick-td,
 body.fh-board-mode .fh-pick-th,
 body.fh-board-mode .fh-earlier { display: none !important; }
-body.fh-board-mode .fh-layout { display: block; }
-body.fh-board-mode .fh-main { font-size: 22px; }
+body.fh-board-mode .fh-main { font-size: 18px; }
 body.fh-board-mode .fh-day-head { font-size: 30px; }
 .fh-board-exit {
   position: fixed; top: 10px; right: 10px; z-index: 3000; min-height: 44px; padding: 0 16px;
@@ -3056,4 +3054,144 @@ html.fh-popup-open .fh-filters {
 /* Bottom bar: app + data time; the status line only appears for errors */
 .fh-foot-status:not(.error) {
   display: none;
+}
+
+/* ---------- Top bar: rose + logo left; Ferries / Ports / Live next to About on the right ---------- */
+.fh-page .app-nav > a[href="./ferries.html"]:not(.nav-logo-link) {
+  margin-left: auto;
+}
+.fh-page .app-nav .nav-about {
+  margin-left: 0;
+}
+
+/* ---------- When row: two-line date box (date / optional end), then quick buttons, ‹ ›, Disruptions ---------- */
+.fh-datebox {
+  display: inline-flex;
+  flex-direction: column;
+  border: 1px solid rgba(232, 244, 242, 0.35);
+  border-radius: 6px;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.fh-datebox input[type="date"] {
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.1;
+  padding: 0.1rem 0.3rem;
+  border: 0;
+  background: rgba(255, 255, 255, 0.92);
+  width: 7.6rem;
+  max-width: none;
+}
+.fh-datebox .fh-date-end-wrap input {
+  border-top: 1px solid #d5e0dd;
+  color: #4b5f64;
+}
+.fh-datebox .fh-date-end-wrap[hidden] {
+  display: none;
+}
+.fh-strip-b .fh-disrupt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  white-space: nowrap;
+}
+
+/* ⚙ Display / Filters */
+.fh-settings-btn {
+  font-size: 1rem;
+  line-height: 1;
+  position: relative;
+}
+
+/* ---------- Display / Filters: a drawer on every screen size ---------- */
+.fh-filters-scrim {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(10, 30, 36, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+body.fh-filters-open .fh-filters-scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+body .fh-layout .fh-filters,
+body.fh-sidebar-left .fh-filters,
+body.fh-sidebar-right .fh-filters {
+  position: fixed !important;
+  top: 0;
+  right: 0;
+  left: auto;
+  bottom: 0;
+  z-index: 45;
+  width: min(20rem, 92vw) !important;
+  max-width: 92vw;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0;
+  padding: 0.75rem 0.85rem 1.25rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #f7faf9;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
+  transform: translateX(110%);
+  transition: transform 0.22s ease;
+}
+body.fh-filters-open .fh-layout .fh-filters {
+  transform: translateX(0);
+}
+
+/* ---------- Cards: Call / Website at the right end of the + / stops row ---------- */
+.fh-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.fh-card-links {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 4px;
+}
+.fh-card-links .fh-act {
+  min-height: 0;
+  padding: 1px 8px;
+  font-size: 0.72rem;
+}
+
+/* ---------- Trip dock: Book under Trip while the bar is open ---------- */
+.fh-trip-btns {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  align-self: center;
+}
+body.fh-trip-bar-on .fh-trip-btns {
+  flex-direction: column;
+  align-items: stretch;
+}
+.fh-trip-btns .fh-book-selected {
+  text-align: center;
+}
+
+/* ---------- Bottom line: App · Data only, centred ---------- */
+.fh-foot {
+  justify-content: center;
+  padding: 0;
+}
+.fh-foot .rk-info {
+  color: rgba(232, 244, 242, 0.85);
+}
+
+body.fh-trip-bar-on .fh-trip-dock {
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+body.fh-trip-bar-on .fh-trip-bar {
+  flex: 1 1 0;
+  min-width: 0;
 }

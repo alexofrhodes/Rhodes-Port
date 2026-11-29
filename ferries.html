@@ -11,10 +11,10 @@
     <link rel="icon" href="./icons/icon.svg?v=7dadf276" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png?v=95d62599" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./vendor/rhodes-kit/rk.css?v=69234fa0" />
-    <script src="./vendor/rhodes-kit/rk.js?v=f9ebf883"></script>
+    <link rel="stylesheet" href="./vendor/rhodes-kit/rk.css?v=c366cebb" />
+    <script src="./vendor/rhodes-kit/rk.js?v=b13dfbbf"></script>
     <link rel="stylesheet" href="./css/styles.css?v=dfc77a14" />
-    <link rel="stylesheet" href="./css/ferries.css?v=a409d5f1" />
+    <link rel="stylesheet" href="./css/ferries.css?v=a1ae2c76" />
   </head>
   <body class="fh-page fh-sidebar-left">
     <div class="atmosphere" aria-hidden="true"></div>
@@ -31,22 +31,22 @@
       <div class="controls fh-controls" id="fh-controls-panel">
         <div class="fh-ctrl-row fh-ctrl-range fh-strip-b" role="group" aria-label="When">
           <span class="fh-ctrl-tag">When</span>
-          <div class="fh-dates">
-            <label>Date <input type="date" id="fh-date" /></label>
-            <span class="fh-date-end-wrap" id="fh-date-end-wrap">
-              <label class="fh-range-label">to <input type="date" id="fh-date-end" title="Optional end (Agenda / Vessels)" /></label>
-              <button type="button" id="fh-date-end-x" class="q-clear always" aria-label="Clear end date">×</button>
-            </span>
-          </div>
-          <div class="fh-nav" role="group" aria-label="Date navigation">
-            <button type="button" id="fh-prev" class="ghost" title="Previous">‹</button>
-            <button type="button" id="fh-next" class="ghost" title="Next">›</button>
+          <div class="fh-datebox" title="Date (top) and optional end date (bottom, Agenda / Vessels)">
+            <input type="date" id="fh-date" aria-label="Date" />
+            <span class="fh-date-end-wrap" id="fh-date-end-wrap"><input type="date" id="fh-date-end" aria-label="End date (optional)" /></span>
           </div>
           <div class="fh-quick" role="group" aria-label="Quick range">
             <button type="button" id="fh-today" class="ghost" title="Jump to today (today's board refreshes itself)">Today</button>
             <button type="button" id="fh-this-week" class="ghost" title="This week (keeps the current view)">This week</button>
             <button type="button" id="fh-this-month" class="ghost" title="This month (keeps the current view)">This month</button>
           </div>
+          <div class="fh-nav" role="group" aria-label="Date navigation">
+            <button type="button" id="fh-prev" class="ghost" title="Previous">‹</button>
+            <button type="button" id="fh-next" class="ghost" title="Next">›</button>
+          </div>
+          <button type="button" id="fh-disrupt-btn" class="ghost fh-disrupt-btn" aria-haspopup="dialog" aria-label="Disruptions" title="Ferryhopper service alerts">
+            <span class="fh-disrupt-label">Disruptions</span><span class="fh-disrupt-icon" aria-hidden="true">⚠</span> <span id="fh-disrupt-count" class="fh-disrupt-count">0</span>
+          </button>
         </div>
         <div class="fh-ctrl-row fh-strip-c fh-view-strip" role="group" aria-label="Views">
           <span class="fh-ctrl-tag">Views</span>
@@ -57,6 +57,7 @@
             <button type="button" class="seg-btn" data-view="vessels">Vessels</button>
           </div>
           <button type="button" id="fh-export" class="ghost">Export…</button>
+          <button type="button" id="fh-filters-toggle" class="ghost fh-settings-btn" aria-expanded="false" aria-controls="fh-filters" aria-label="Display and filters" title="Display and filters">⚙<span id="fh-filters-badge" class="fh-filters-badge" hidden></span></button>
         </div>
         <div class="fh-ctrl-row fh-ctrl-actions fh-strip-d" role="group" aria-label="Data">
           <span class="fh-ctrl-tag">Data</span>
@@ -82,12 +83,6 @@
             <input type="search" id="fh-q" placeholder="Search… (comma = or)" title="Comma-separated: any term may match (kos, symi). Words in one term must all match (blue star)." autocomplete="off" />
             <button type="button" id="fh-q-x" class="q-clear always" aria-label="Clear table search">×</button>
           </span>
-          <button type="button" id="fh-disrupt-btn" class="ghost fh-disrupt-btn" aria-haspopup="dialog" aria-label="Disruptions" title="Ferryhopper service alerts">
-            <span class="fh-disrupt-label">Disruptions</span><span class="fh-disrupt-icon" aria-hidden="true">⚠</span> <span id="fh-disrupt-count" class="fh-disrupt-count">0</span>
-          </button>
-          <button type="button" id="fh-filters-toggle" class="ghost fh-filters-btn fh-mobile-only" aria-expanded="false" aria-controls="fh-filters">
-            Filters <span id="fh-filters-badge" class="fh-filters-badge" hidden></span>
-          </button>
         </div>
       </div>
     </header>
@@ -109,9 +104,6 @@
               <div id="fh-theme"></div>
             </div>
             <button type="button" id="fh-board-mode" class="ghost-dark fh-board-btn" aria-pressed="false" title="Large text and auto-scroll for a tablet or TV. Esc to exit.">Board mode (TV)</button>
-            <label class="fh-check fh-check-dark" data-display="smart" title="When on, Display shows only controls that apply to the current view.">
-              <input type="checkbox" id="fh-smart-display" checked /> Only options for this view
-            </label>
             <label class="fh-check fh-check-dark" title="Show the Trip bar and the + / stops buttons for choosing an outbound and return trip.">
               <input type="checkbox" id="fh-trip-tools" checked /> Select trip (Trip bar, + and stops)
             </label>
@@ -156,21 +148,11 @@
                 <button type="button" class="seg-btn" data-board-fit="shrink">Fit</button>
               </div>
             </div>
-            <label class="fh-filter-field" data-display="font" title="Board font size.">Font size
-              <input type="range" id="fh-font" min="12" max="18" step="1" value="14" />
-            </label>
             <div class="fh-fields" id="fh-fields" data-display="fields" aria-label="Board fields">
               <div class="fh-fields-head">
                 <span>Field</span><span>Show</span><span>Bold</span>
               </div>
               <!-- filled by ferries.js -->
-            </div>
-            <div class="fh-panel-pos">
-              <span class="fh-panel-pos-label">Filter panel</span>
-              <div class="seg seg-compact" role="group" aria-label="Filter panel position">
-                <button type="button" class="seg-btn active" data-sidebar="left">Left</button>
-                <button type="button" class="seg-btn" data-sidebar="right">Right</button>
-              </div>
             </div>
           </section>
         </div>
@@ -244,8 +226,10 @@
     </div>
 
     <div id="fh-trip-dock" class="fh-trip-dock no-print" hidden>
-      <button type="button" id="fh-trip-toggle" class="ghost-dark fh-trip-toggle" aria-expanded="false" aria-controls="fh-trip-bar" title="Show or hide trip picker">Trip ▸</button>
-      <a id="fh-book-selected" class="ghost-dark fh-book-selected is-disabled" aria-disabled="true" title="Book the selected outbound and return on Ferryhopper">Book</a>
+      <div class="fh-trip-btns">
+        <button type="button" id="fh-trip-toggle" class="ghost-dark fh-trip-toggle" aria-expanded="false" aria-controls="fh-trip-bar" title="Show or hide trip picker">Trip ▸</button>
+        <a id="fh-book-selected" class="ghost-dark fh-book-selected is-disabled" aria-disabled="true" title="Book the selected outbound and return on Ferryhopper">Book</a>
+      </div>
       <div id="fh-trip-bar" class="fh-trip-bar" hidden>
         <section class="fh-trip-bar-slot" id="fh-pick-out" data-slot="out" tabindex="0" title="Click to arm outbound — next Pick goes here">
           <h3>Outbound</h3>
@@ -258,8 +242,7 @@
       </div>
     </div>
     <footer class="fh-foot no-print">
-      <span class="fh-foot-app">Rhodes Ferries · Rhodes Port Tracker</span>
-      <span id="fh-updated" class="rk-stamp" hidden></span>
+      <span id="fh-info" class="rk-info" hidden></span>
       <span id="fh-status" class="fh-foot-status" aria-live="polite"></span>
     </footer>
     </div>
@@ -332,6 +315,6 @@
     </dialog>
 
     <script type="module" src="./js/nav.js?v=21055866"></script>
-    <script type="module" src="./js/ferries.js?v=2649168a"></script>
+    <script type="module" src="./js/ferries.js?v=c06dfdae"></script>
   </body>
 </html>
