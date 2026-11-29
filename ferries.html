@@ -11,10 +11,10 @@
     <link rel="icon" href="./icons/icon.svg?v=7dadf276" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png?v=95d62599" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./vendor/rhodes-kit/rk.css?v=c366cebb" />
-    <script src="./vendor/rhodes-kit/rk.js?v=b13dfbbf"></script>
+    <link rel="stylesheet" href="./vendor/rhodes-kit/rk.css?v=95fe9dc7" />
+    <script src="./vendor/rhodes-kit/rk.js?v=3749c756"></script>
     <link rel="stylesheet" href="./css/styles.css?v=dfc77a14" />
-    <link rel="stylesheet" href="./css/ferries.css?v=36281c7f" />
+    <link rel="stylesheet" href="./css/ferries.css?v=4ad9f42c" />
   </head>
   <body class="fh-page fh-sidebar-left fh-chrome-compact">
     <div class="atmosphere" aria-hidden="true"></div>
@@ -30,40 +30,44 @@
     <header class="top fh-top">
       <div class="controls fh-controls" id="fh-controls-panel">
         <div class="fh-ctrl-row fh-strip-primary" role="group" aria-label="Board controls">
-          <span class="fh-ctrl-tag fh-tag-when">When</span>
-          <div class="fh-datebox" title="Date (top) and optional end date (bottom, Agenda / Vessels)">
-            <input type="date" id="fh-date" aria-label="Date" />
-            <span class="fh-date-end-wrap" id="fh-date-end-wrap"><input type="date" id="fh-date-end" aria-label="End date (optional)" /></span>
-          </div>
-          <div class="fh-nav" role="group" aria-label="Date navigation">
-            <button type="button" id="fh-prev" class="ghost" title="Previous">‹</button>
-            <button type="button" id="fh-next" class="ghost" title="Next">›</button>
-          </div>
-          <button type="button" id="fh-today" class="ghost" title="Jump to today (today's board refreshes itself)">Today</button>
-          <div class="fh-quick fh-quick-inline" role="group" aria-label="Quick range">
-            <button type="button" id="fh-this-week" class="ghost" title="This week (keeps the current view)">This week</button>
-            <button type="button" id="fh-this-month" class="ghost" title="This month (keeps the current view)">This month</button>
-          </div>
-          <details class="fh-menu fh-jump-menu" id="fh-jump-menu">
-            <summary class="ghost" title="Jump to this week or month">Jump <span class="fh-menu-chev" aria-hidden="true">▾</span></summary>
-            <div class="fh-menu-panel" role="menu">
-              <button type="button" id="fh-jump-week" role="menuitem">This week</button>
-              <button type="button" id="fh-jump-month" role="menuitem">This month</button>
+          <div class="fh-ctrl-cluster fh-when-cluster">
+            <span class="fh-ctrl-tag fh-tag-when">When</span>
+            <div class="fh-datebox" title="Date (top) and optional end date (bottom, Agenda / Vessels)">
+              <input type="date" id="fh-date" aria-label="Date" />
+              <span class="fh-date-end-wrap" id="fh-date-end-wrap"><input type="date" id="fh-date-end" aria-label="End date (optional)" /></span>
             </div>
-          </details>
-          <span class="fh-ctrl-tag fh-tag-views">Views</span>
-          <div class="seg fh-view-seg" role="group" aria-label="Board view">
-            <button type="button" class="seg-btn active" data-view="agenda">Agenda</button>
-            <button type="button" class="seg-btn" data-view="week">Week</button>
-            <button type="button" class="seg-btn" data-view="month">Month</button>
-            <button type="button" class="seg-btn" data-view="vessels">Vessels</button>
+            <div class="fh-nav" role="group" aria-label="Date navigation">
+              <button type="button" id="fh-prev" class="ghost" title="Previous">‹</button>
+              <button type="button" id="fh-next" class="ghost" title="Next">›</button>
+            </div>
+            <button type="button" id="fh-today" class="ghost" title="Jump to today (today's board refreshes itself)">Today</button>
+            <div class="fh-quick fh-quick-inline" role="group" aria-label="Quick range">
+              <button type="button" id="fh-this-week" class="ghost" title="This week (keeps the current view)">This week</button>
+              <button type="button" id="fh-this-month" class="ghost" title="This month (keeps the current view)">This month</button>
+            </div>
+            <details class="fh-menu fh-jump-menu" id="fh-jump-menu">
+              <summary class="ghost" title="Jump to this week or month">Jump <span class="fh-menu-chev" aria-hidden="true">▾</span></summary>
+              <div class="fh-menu-panel" role="menu">
+                <button type="button" id="fh-jump-week" role="menuitem">This week</button>
+                <button type="button" id="fh-jump-month" role="menuitem">This month</button>
+              </div>
+            </details>
           </div>
-          <button type="button" id="fh-export" class="ghost">Export…</button>
-          <button type="button" id="fh-board-mode" class="ghost fh-tv-btn" aria-pressed="false" title="Large text and auto-scroll for a tablet or TV. Esc to exit.">TV</button>
-          <button type="button" id="fh-disrupt-btn" class="ghost fh-disrupt-btn" aria-haspopup="dialog" aria-label="Disruptions" title="Disruptions">
-            <span class="fh-disrupt-icon" aria-hidden="true">⚠</span><span id="fh-disrupt-count" class="fh-disrupt-count">0</span>
-          </button>
-          <button type="button" id="fh-filters-toggle" class="ghost fh-settings-btn" aria-expanded="false" aria-controls="fh-filters" aria-label="Display and filters" title="Display and filters">⚙<span id="fh-filters-badge" class="fh-filters-badge" hidden></span></button>
+          <div class="fh-ctrl-cluster fh-views-cluster">
+            <span class="fh-ctrl-tag fh-tag-views">Views</span>
+            <div class="seg fh-view-seg" role="group" aria-label="Board view">
+              <button type="button" class="seg-btn active" data-view="agenda">Agenda</button>
+              <button type="button" class="seg-btn" data-view="week">Week</button>
+              <button type="button" class="seg-btn" data-view="month">Month</button>
+              <button type="button" class="seg-btn" data-view="vessels">Vessels</button>
+            </div>
+            <button type="button" id="fh-export" class="ghost">Export…</button>
+            <button type="button" id="fh-board-mode" class="ghost fh-tv-btn" aria-pressed="false" title="Large text and auto-scroll for a tablet or TV. Esc to exit.">TV</button>
+            <button type="button" id="fh-disrupt-btn" class="ghost fh-disrupt-btn" aria-haspopup="dialog" aria-label="Disruptions" title="Disruptions">
+              <span class="fh-disrupt-icon" aria-hidden="true">⚠</span><span id="fh-disrupt-count" class="fh-disrupt-count">0</span>
+            </button>
+            <button type="button" id="fh-filters-toggle" class="ghost fh-settings-btn" aria-expanded="false" aria-controls="fh-filters" aria-label="Display and filters" title="Display and filters">⚙<span id="fh-filters-badge" class="fh-filters-badge" hidden></span></button>
+          </div>
         </div>
         <div class="fh-table-search no-print fh-strip-search" role="group" aria-label="Search and data">
           <span class="search-wrap">
@@ -112,9 +116,26 @@
               <span class="fh-panel-pos-label">Theme</span>
               <div id="fh-theme"></div>
             </div>
+            <div class="fh-filter-field" data-display="chrome-density" title="Compact folds Jump and Data into menus; Comfortable shows full strips.">
+              <span class="fh-panel-pos-label">Chrome</span>
+              <div class="seg seg-compact" role="group" aria-label="Chrome density">
+                <button type="button" class="seg-btn active" data-chrome-density="compact">Compact</button>
+                <button type="button" class="seg-btn" data-chrome-density="comfortable">Comfortable</button>
+              </div>
+            </div>
             <label class="fh-check fh-check-dark" title="Show the Trip bar and the + / stops buttons for choosing an outbound and return trip.">
               <input type="checkbox" id="fh-trip-tools" checked /> Select trip (Trip bar, + and stops)
             </label>
+
+            <p class="fh-filters-sub fh-view-opts-label">View</p>
+            <div class="fh-filter-field" data-display="font" title="Text size for this view (remembered per Agenda / Week / Month / Vessels).">
+              <span class="fh-panel-pos-label">Text size</span>
+              <div class="seg seg-compact" role="group" aria-label="Board text size">
+                <button type="button" class="seg-btn" data-board-font="12">S</button>
+                <button type="button" class="seg-btn active" data-board-font="14">M</button>
+                <button type="button" class="seg-btn" data-board-font="16">L</button>
+              </div>
+            </div>
             <label class="fh-check fh-check-dark" data-display="group" title="Group multi-leg voyages (day, agenda, week, month).">
               <input type="checkbox" id="fh-group" checked /> Group voyages
             </label>
@@ -132,13 +153,6 @@
                 <button type="button" class="seg-btn" data-agenda-group="direction">By direction</button>
               </div>
             </div>
-            <div class="fh-filter-field" data-display="week" title="Out then return: all leaving first, then returns. By time: one timeline.">
-              <span class="fh-panel-pos-label">Week order</span>
-              <div class="seg seg-compact" role="group" aria-label="Week leg order">
-                <button type="button" class="seg-btn active" data-week-leg-order="out_in">Out then return</button>
-                <button type="button" class="seg-btn" data-week-leg-order="by_time">By time</button>
-              </div>
-            </div>
             <div class="fh-filter-field" data-display="week-split" title="dual = days down Out|Return; rows = Out/Return bands across Mon–Sun.">
               <span class="fh-panel-pos-label">Week split</span>
               <div class="seg seg-compact" role="group" aria-label="Week split">
@@ -153,18 +167,15 @@
                 <button type="button" class="seg-btn" data-board-fit="shrink">Fit</button>
               </div>
             </div>
-            <div class="fh-filter-field" data-display="chrome-density" title="Compact folds Jump and Data into menus; Comfortable shows full strips.">
-              <span class="fh-panel-pos-label">Chrome</span>
-              <div class="seg seg-compact" role="group" aria-label="Chrome density">
-                <button type="button" class="seg-btn active" data-chrome-density="compact">Compact</button>
-                <button type="button" class="seg-btn" data-chrome-density="comfortable">Comfortable</button>
+            <div class="fh-filter-field" data-display="table-fit" title="Natural = route takes leftover width; Fit = fixed columns that stay inside the board.">
+              <span class="fh-panel-pos-label">Table columns</span>
+              <div class="seg seg-compact" role="group" aria-label="Table columns">
+                <button type="button" class="seg-btn active" data-table-fit="natural">Natural</button>
+                <button type="button" class="seg-btn" data-table-fit="fit">Fit</button>
               </div>
             </div>
             <div class="fh-fields" id="fh-fields" data-display="fields" aria-label="Board fields">
-              <div class="fh-fields-head">
-                <span>Field</span><span>Show</span><span>Bold</span>
-              </div>
-              <!-- filled by ferries.js -->
+              <!-- filled by ferries.js — drag rows to reorder -->
             </div>
           </section>
         </div>
@@ -327,6 +338,6 @@
     </dialog>
 
     <script type="module" src="./js/nav.js?v=21055866"></script>
-    <script type="module" src="./js/ferries.js?v=d8f6ca15"></script>
+    <script type="module" src="./js/ferries.js?v=da0d82eb"></script>
   </body>
 </html>

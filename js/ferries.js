@@ -25,10 +25,9 @@ const state = {
   vesselsLayout: 'stack', // stack | week
   monthPane: 'calendar', // calendar | prices
   smartDisplay: true,
-  boardFit: 'scroll', // scroll | shrink
+  tableFit: 'natural', // natural | fit
   chromeDensity: 'compact', // compact | comfortable
   agendaGroup: 'day', // day | direction
-  weekLegOrder: 'out_in', // out_in | by_time
   weekSplit: 'dual', // dual | rows
   showTripPicker: false,
   nowMode: false,
@@ -46,22 +45,15 @@ const state = {
   sidebar: 'left',
   exportFormats: ['csv'],
   tripPicks: { out: null, in: null },
-  fieldVisible: {
-    time: true,
-    duration: true,
-    vessel: true,
-    operator: true,
-    route: true,
-    price: true,
+  /** Per-view board fit + text size (week / month / vessels / agenda). */
+  viewChrome: {
+    agenda: { fit: 'scroll', font: 14 },
+    week: { fit: 'scroll', font: 14 },
+    month: { fit: 'scroll', font: 14 },
+    vessels: { fit: 'scroll', font: 14 },
   },
-  fieldBold: {
-    time: true,
-    duration: true,
-    vessel: true,
-    operator: false,
-    route: false,
-    price: false,
-  },
+  /** Per-view leg field packs (week / month only). */
+  legByView: {},
 };
 
 const LEG_FIELDS = [
@@ -72,6 +64,50 @@ const LEG_FIELDS = [
   ['route', 'Route'],
   ['price', 'Price'],
 ];
+const LEG_FIELD_KEYS = LEG_FIELDS.map(([k]) => k);
+
+function defaultLegPack() {
+  return {
+    visible: { time: true, duration: true, vessel: true, operator: true, route: true, price: true },
+    bold: { time: true, duration: true, vessel: true, operator: false, route: false, price: false },
+    // BR = start a new row before this field (unchecked = continue on same line).
+    br: { time: false, duration: false, vessel: true, operator: true, route: true, price: true },
+    order: [...LEG_FIELD_KEYS],
+  };
+}
+
+function cloneLegPack(src) {
+  const d = defaultLegPack();
+  if (!src || typeof src !== 'object') return d;
+  for (const k of LEG_FIELD_KEYS) {
+    if (typeof src.visible?.[k] === 'boolean') d.visible[k] = src.visible[k];
+    if (typeof src.bold?.[k] === 'boolean') d.bold[k] = src.bold[k];
+    if (typeof src.br?.[k] === 'boolean') d.br[k] = src.br[k];
+  }
+  if (Array.isArray(src.order)) d.order = orderedLegKeysFrom(src.order);
+  return d;
+}
+
+function legViewKey() {
+  const v = normalizeView(state.view);
+  return v === 'month' ? 'month' : 'week';
+}
+
+function legPack(view = legViewKey()) {
+  if (!state.legByView[view]) state.legByView[view] = defaultLegPack();
+  return state.legByView[view];
+}
+
+function chromeViewKey() {
+  const v = normalizeView(state.view);
+  if (v === 'agenda' || v === 'week' || v === 'month' || v === 'vessels') return v;
+  return 'week';
+}
+
+function viewChrome(view = chromeViewKey()) {
+  if (!state.viewChrome[view]) state.viewChrome[view] = { fit: 'scroll', font: 14 };
+  return state.viewChrome[view];
+}
 
 const RHODES_SATELLITES = ['SKALA KAMIROU(RHO)'];
 const pickByKey = new Map();
@@ -653,7 +689,10 @@ function officeRowFromVoyage(v) {
 
 function officeTableHtml(officeRows) {
   const th =
-    OFFICE_COLS.map(([k, lab]) => `<th class="${k === 'dir' ? 'dir' : ''}">${escapeHtml(lab)}</th>`).join('') +
+    OFFICE_COLS.map(([k, lab]) => {
+      const cls = k === 'dir' ? 'dir col-dir' : `col-${k}`;
+      return `<th class="${cls}">${escapeHtml(lab)}</th>`;
+    }).join('') +
     '<th class="fh-pick-th"></th>';
   let body = '';
   if (!officeRows.length) {
@@ -671,9 +710,11 @@ function officeTableHtml(officeRows) {
         ? `<td class="fh-pick-td">${pickBtnHtml(r._pickKey)}${stopSel}</td>`
         : pickTd;
       body += `<tr${trAttrs ? ` ${trAttrs}` : ''}>${OFFICE_COLS.map(([k]) => {
-        if (k === 'dir') return `<td class="dir">${dirBadge(String(r[k] ?? ''))}</td>`;
-        if (k === 'vessel') return `<td>${escapeHtml(String(r[k] ?? ''))}${r._alert ? alertBadge(r._alert) : ''}</td>`;
-        return `<td>${escapeHtml(String(r[k] ?? ''))}</td>`;
+        if (k === 'dir') return `<td class="dir col-dir">${dirBadge(String(r[k] ?? ''))}</td>`;
+        if (k === 'vessel') {
+          return `<td class="col-vessel">${escapeHtml(String(r[k] ?? ''))}${r._alert ? alertBadge(r._alert) : ''}</td>`;
+        }
+        return `<td class="col-${k}">${escapeHtml(String(r[k] ?? ''))}</td>`;
       }).join('')}${pickCell}</tr>`;
     }
   }
@@ -1012,6 +1053,9 @@ function setView(view) {
   state.view = normalizeView(view);
   document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === state.view));
   applySmartDisplay();
+  applyBoardFit();
+  applyBoardFont();
+  renderLegFieldsUi();
   syncEndVisibility();
   syncWeekScrollUi();
 }
@@ -1109,11 +1153,20 @@ function syncSegGroup(attr, value) {
 }
 
 function applyBoardFit() {
-  const fit = state.boardFit === 'shrink' ? 'shrink' : 'scroll';
+  // Agenda uses Table columns Natural/Fit instead; Shrink + anywhere-wrap crushed route text.
+  const v = normalizeView(state.view);
+  const pref = viewChrome(v).fit === 'shrink' ? 'shrink' : 'scroll';
+  const fit = isMobileFilters() || v === 'agenda' ? 'scroll' : pref;
   document.body.classList.remove('fh-board-fit-scroll', 'fh-board-fit-shrink');
   document.body.classList.add(`fh-board-fit-${fit}`);
-  syncSegGroup('data-board-fit', fit);
+  syncSegGroup('data-board-fit', pref);
   syncWeekScrollUi();
+}
+
+function applyTableFit() {
+  const fit = state.tableFit === 'fit' ? 'fit' : 'natural';
+  document.body.classList.toggle('fh-table-fit', fit === 'fit');
+  syncSegGroup('data-table-fit', fit);
 }
 
 function applyChromeDensity() {
@@ -1139,7 +1192,7 @@ function syncWeekScrollUi() {
   const el = document.getElementById('fh-sync-week-scroll');
   if (!wrap || !el) return;
   const usable =
-    state.boardFit === 'shrink' && normalizeView(state.view) === 'week' && !isMobileFilters();
+    viewChrome('week').fit === 'shrink' && normalizeView(state.view) === 'week' && !isMobileFilters();
   wrap.hidden = !usable;
   el.disabled = !usable;
   if (usable) el.checked = !!state.syncWeekScroll;
@@ -1180,17 +1233,18 @@ ${escapeHtml(r.origin || '—')} → ${escapeHtml(r.dest || '—')}</p>`;
 
 function applySmartDisplay() {
   const v = normalizeView(state.view);
+  const monthCal = v === 'month' && state.monthPane !== 'prices';
   const smart = true; // the 'Only options for this view' switch was removed: always on
   const show = {
     smart: true,
-    group: !smart || ['agenda', 'week', 'month'].includes(v),
-    font: true,
-    fields: !smart || v === 'week' || v === 'month',
+    group: !smart || ['agenda', 'week'].includes(v) || monthCal,
+    font: !smart || ['agenda', 'week', 'vessels'].includes(v) || monthCal,
+    fields: !smart || v === 'week' || monthCal,
     agenda: !smart || v === 'agenda',
-    week: !smart || v === 'week' || v === 'month',
     'week-split': !smart || v === 'week',
     vessels: !smart || v === 'vessels',
-    'board-fit': true,
+    'board-fit': !isMobileFilters() && (['week', 'vessels'].includes(v) || monthCal),
+    'table-fit': !smart || v === 'agenda',
   };
   // Class + hidden: `.fh-check`/`.fh-filter-field { display:flex }` beats bare [hidden].
   document.querySelectorAll('[data-display]').forEach((el) => {
@@ -1372,13 +1426,14 @@ async function loadPorts() {
   state.monthPane = prefs.month_pane === 'prices' ? 'prices' : 'calendar';
   state.filtersCollapsed = !!prefs.filters_collapsed;
   state.smartDisplay = prefs.smart_display !== false;
-  state.boardFit = prefs.board_fit === 'shrink' ? 'shrink' : 'scroll';
+  state.tableFit = prefs.table_fit === 'fit' ? 'fit' : 'natural';
   state.chromeDensity = prefs.chrome_density === 'comfortable' ? 'comfortable' : 'compact';
+  loadViewChromePrefs(prefs);
+  loadLegFieldPrefs();
   state.syncWeekScroll = prefs.sync_week_scroll !== false;
   const syncWeekEl = document.getElementById('fh-sync-week-scroll');
   if (syncWeekEl) syncWeekEl.checked = state.syncWeekScroll;
   state.agendaGroup = prefs.agenda_group === 'direction' ? 'direction' : 'day';
-  state.weekLegOrder = prefs.week_leg_order === 'by_time' ? 'by_time' : 'out_in';
   state.weekSplit = prefs.week_split === 'rows' ? 'rows' : 'dual';
   state.showTripPicker = !!prefs.show_trip_picker;
   state.tripTools = prefs.trip_tools !== false;
@@ -1410,12 +1465,14 @@ async function loadPorts() {
   if (sdEl) sdEl.checked = state.smartDisplay;
   syncSegGroup('data-vessels-layout', state.vesselsLayout === 'week' ? 'week' : 'stack');
   syncSegGroup('data-agenda-group', state.agendaGroup === 'direction' ? 'direction' : 'day');
-  syncSegGroup('data-week-leg-order', state.weekLegOrder === 'by_time' ? 'by_time' : 'out_in');
   syncSegGroup('data-week-split', state.weekSplit === 'rows' ? 'rows' : 'dual');
   applyBoardFit();
+  applyTableFit();
+  applyBoardFont();
   applyChromeDensity();
   applyPickArm();
   applySmartDisplay();
+  renderLegFieldsUi();
   applySidebar(prefs.sidebar === 'right' ? 'right' : 'left');
   if (Array.isArray(prefs.export_formats) && prefs.export_formats.length) {
     state.exportFormats = prefs.export_formats.filter((x) => ['csv', 'tsv', 'md', 'html'].includes(x));
@@ -1959,11 +2016,13 @@ async function savePrefs() {
     month_pane: state.monthPane === 'prices' ? 'prices' : 'calendar',
     filters_collapsed: !!state.filtersCollapsed,
     smart_display: state.smartDisplay !== false,
-    board_fit: state.boardFit === 'shrink' ? 'shrink' : 'scroll',
+    board_fit: viewChrome(chromeViewKey()).fit === 'shrink' ? 'shrink' : 'scroll',
+    table_fit: state.tableFit === 'fit' ? 'fit' : 'natural',
+    board_font: viewChrome(chromeViewKey()).font || 14,
+    view_chrome: state.viewChrome,
     chrome_density: state.chromeDensity === 'comfortable' ? 'comfortable' : 'compact',
     sync_week_scroll: !!state.syncWeekScroll,
     agenda_group: state.agendaGroup === 'direction' ? 'direction' : 'day',
-    week_leg_order: state.weekLegOrder === 'by_time' ? 'by_time' : 'out_in',
     week_split: state.weekSplit === 'rows' ? 'rows' : 'dual',
     show_trip_picker: state.showTripPicker !== false,
     trip_tools: state.tripTools !== false,
@@ -2495,34 +2554,87 @@ function renderTripSide() {
   elBindTripBar();
 }
 
-/** Returns from the outbound's destination, same day (after arrival) or the next day. */
-function returnSuggestionsHtml(out) {
-  const dest = portKey(out.dest);
+/** Return legs that close an outbound (from out.dest back toward out.origin / hub). */
+function returnCandidatesForOut(out) {
+  const hubs = hubNames();
+  const outOrigin = portKey(out.origin);
+  const outDest = portKey(out.dest);
   const day = out.date || '';
-  const next = day ? addDaysISO(day, 1) : '';
   const after = out.arrive || out.depart || '';
-  const list = state.sailings
-    .filter((r) => (r.direction || 'out') === 'in' && portKey(r.origin) === dest)
-    .filter((r) => (r.date === day && (r.depart || '') > after) || r.date === next)
-    .sort((a, b) => `${a.date} ${a.depart}`.localeCompare(`${b.date} ${b.depart}`))
-    .slice(0, 4);
-  const loadedTo = effectiveBoardRange().to;
-  let html = `<div class="fh-ret-sugg"><p class="muted">Returns from ${escapeHtml(out.dest || '')}:</p>`;
-  if (list.length) {
-    html += list
+  if (!outDest || !day) return [];
+  return state.sailings
+    .filter((r) => {
+      if (!r.date || r.date < day) return false;
+      if (portKey(r.origin) !== outDest) return false;
+      const backOk = portKey(r.dest) === outOrigin || isReturning(r, hubs);
+      if (!backOk) return false;
+      if (r.date === day && (r.depart || '') <= after) return false;
+      return true;
+    })
+    .sort((a, b) => `${a.date} ${a.depart || ''}`.localeCompare(`${b.date} ${b.depart || ''}`));
+}
+
+function fmtReturnWhen(iso) {
+  if (!iso) return '';
+  const d = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+/**
+ * Same-day / next-day return chips when available.
+ * Else: Next return jump (no auto-pick) or Fetch-through if outside cache.
+ */
+function returnSuggestionsHtml(out) {
+  const day = out.date || '';
+  const tomorrow = day ? addDaysISO(day, 1) : '';
+  const all = returnCandidatesForOut(out);
+  const near = all.filter((r) => r.date === day || r.date === tomorrow).slice(0, 4);
+  const later = all.find((r) => tomorrow && r.date > tomorrow) || (!near.length ? all[0] : null);
+  const loadedTo = effectiveBoardRange().to || day;
+  const fetchThrough = tomorrow ? addDaysISO(day, 7) : '';
+
+  let html = `<div class="fh-ret-sugg"><p class="muted">Returns from ${escapeHtml(out.dest || '—')}:</p>`;
+  if (near.length) {
+    html += near
       .map((r) => {
         const key = registerPick(r);
         const when = r.date === day ? 'Same day' : 'Next day';
-        return `<button type="button" class="fh-stop-chip" data-pick-btn="${escapeAttr(key)}">${escapeHtml(`${when} ${r.depart || ''} · ${r.vessel || ''}`)}</button>`;
+        return `<button type="button" class="fh-stop-chip" data-pick-btn="${escapeAttr(key)}">${escapeHtml(
+          `${when} ${r.depart || ''} · ${r.vessel || ''}`,
+        )}</button>`;
       })
       .join('');
+  } else if (later) {
+    html += `<p class="muted">No return today/tomorrow · next ${escapeHtml(fmtReturnWhen(later.date))} · ${escapeHtml(
+      later.depart || '—',
+    )} · ${escapeHtml(later.vessel || '')}</p>`;
+    html += `<button type="button" class="fh-act fh-act-primary" data-jump-return="${escapeAttr(
+      later.date,
+    )}" title="Open that day in Agenda and arm Return (does not auto-pick)">Next return</button>`;
   } else {
-    html += '<p class="muted">None in the loaded dates.</p>';
-  }
-  if (next && loadedTo < next) {
-    html += `<button type="button" class="fh-act" data-load-next="${escapeAttr(next)}">Load next day</button>`;
+    html += '<p class="muted">None in loaded cache.</p>';
+    if (fetchThrough && loadedTo < fetchThrough) {
+      html += `<button type="button" class="fh-act" data-load-next="${escapeAttr(
+        fetchThrough,
+      )}" title="Extend When range and load sailings">Fetch through ${escapeHtml(fmtReturnWhen(fetchThrough))}</button>`;
+    } else if (tomorrow && loadedTo < tomorrow) {
+      html += `<button type="button" class="fh-act" data-load-next="${escapeAttr(tomorrow)}">Load next day</button>`;
+    }
   }
   return `${html}</div>`;
+}
+
+function jumpToReturnDay(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return;
+  state.pickArm = 'in';
+  state.showTripPicker = true;
+  savePrefs();
+  if (normalizeView(state.view) !== 'agenda') setView('agenda');
+  dateEl.value = iso;
+  dateEndEl.value = '';
+  setStatus(`Return day ${fmtReturnWhen(iso)} — Pick a return sailing`);
+  loadSailings();
 }
 
 function elBindTripBar() {
@@ -2532,11 +2644,24 @@ function elBindTripBar() {
       applyTripPickFromKey(btn.dataset.pickBtn);
     });
   });
+  document.querySelectorAll('#fh-trip-bar [data-jump-return]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      jumpToReturnDay(btn.dataset.jumpReturn);
+    });
+  });
   document.querySelectorAll('#fh-trip-bar [data-load-next]').forEach((btn) => {
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
+      const to = btn.dataset.loadNext;
+      if (!to) return;
       if (normalizeView(state.view) !== 'agenda') setView('agenda');
-      dateEndEl.value = btn.dataset.loadNext;
+      const outDay = state.tripPicks.out?.date || focusDate();
+      dateEl.value = outDay;
+      dateEndEl.value = to;
+      state.pickArm = 'in';
+      applyPickArm();
+      setStatus(`Loading through ${fmtReturnWhen(to)}…`);
       loadSailings();
     });
   });
@@ -2792,37 +2917,59 @@ function segHtml(text, bold) {
   return bold ? `<strong>${t}</strong>` : t;
 }
 
+function orderedLegKeys(pack = legPack()) {
+  return orderedLegKeysFrom(Array.isArray(pack.order) ? pack.order : LEG_FIELD_KEYS);
+}
+
 function formatLegBlockHtml(vals, { wrapClass = '', localPill = false, outerAttrs = '', pickKey = '', stopKeys = null, links = '' } = {}) {
-  const vis = state.fieldVisible;
-  const bld = state.fieldBold;
-  let line1 = `${dirBadge(vals.mark || '')} `;
-  let has1 = false;
-  if (vis.time && vals.time) {
-    line1 += segHtml(vals.time, bld.time);
-    has1 = true;
-  }
-  if (vis.duration && vals.duration) {
-    line1 += ` (${segHtml(vals.duration, bld.duration)})`;
-    has1 = true;
-  }
-  if (vis.vessel && vals.vessel) {
-    line1 += (has1 ? ' · ' : '') + segHtml(vals.vessel, bld.vessel);
-    has1 = true;
-  }
-  if (localPill) line1 += ' <span class="pill">Local</span>';
-  if (vals.alert) line1 += alertBadge(vals.alert);
-  const line2Parts = [];
-  for (const key of ['operator', 'route', 'price']) {
-    if (!vis[key] || !vals[key]) continue;
-    line2Parts.push(segHtml(vals[key], bld[key]));
-  }
-  const line2 = line2Parts.join(' · ');
+  const pack = legPack();
+  const keys = orderedLegKeys(pack).filter((k) => pack.visible[k] && vals[k]);
   const open = outerAttrs || `class="${wrapClass}"`;
-  const pick = pickKey || links ? `<div class="fh-pick-row">${pickKey ? pickBtnHtml(pickKey) + stopSelectHtml(stopKeys) : ''}${links}</div>` : '';
-  if (!has1 && !line2) return `<div ${open}>—${pick}</div>`;
+  const pick =
+    pickKey || links
+      ? `<div class="fh-pick-row">${pickKey ? pickBtnHtml(pickKey) + stopSelectHtml(stopKeys) : ''}${links}</div>`
+      : '';
+  if (!keys.length && !vals.alert && !localPill) return `<div ${open}>—${pick}</div>`;
+
+  const rows = [];
+  let cur = [];
+  const flush = () => {
+    if (!cur.length) return;
+    rows.push(cur);
+    cur = [];
+  };
+  let started = false;
+  for (const key of keys) {
+    if (pack.br[key] && cur.length) flush();
+    if (!started) {
+      cur.push(dirBadge(vals.mark || ''));
+      started = true;
+    }
+    const piece =
+      key === 'duration'
+        ? `(${segHtml(vals.duration, pack.bold.duration)})`
+        : segHtml(vals[key], pack.bold[key]);
+    cur.push(piece);
+  }
+  if (!started && (vals.mark || vals.alert || localPill)) {
+    cur.push(dirBadge(vals.mark || ''));
+  }
+  if (localPill) cur.push('<span class="pill">Local</span>');
+  if (vals.alert) cur.push(alertBadge(vals.alert));
+  flush();
+
   let html = `<div ${open}>`;
-  if (has1) html += `<div class="fh-leg-line1">${line1}</div>`;
-  if (line2) html += `<div class="fh-leg-line2 meta">${line2}</div>`;
+  for (const row of rows) {
+    const [first, ...rest] = row;
+    const isBadge = typeof first === 'string' && first.includes('fh-dir');
+    if (isBadge) {
+      html += `<div class="fh-leg-row"><span class="fh-leg-dir">${first}</span>`;
+      if (rest.length) html += `<span class="fh-leg-inline">${rest.join(' ')}</span>`;
+      html += '</div>';
+    } else {
+      html += `<div class="fh-leg-row"><span class="fh-leg-inline">${row.join(' · ')}</span></div>`;
+    }
+  }
   html += pick;
   html += '</div>';
   return html;
@@ -2976,21 +3123,24 @@ function renderAgendaBucketBody(bucketRows, { showEmpty } = {}) {
   }`;
 }
 
+function agendaDaysFromRows(rows) {
+  const byDay = new Map();
+  for (const r of rows) {
+    const d = r.date || '';
+    if (!byDay.has(d)) byDay.set(d, []);
+    byDay.get(d).push(r);
+  }
+  return [...byDay.entries()].sort();
+}
+
 function renderAgenda(rows) {
   if (!rows.length) return '<p class="muted">No sailings.</p>';
   const hubs = hubNames();
-  const dir = 'both';
-  const byDayMode = state.agendaGroup === 'day' && dir === 'both';
-
+  const byDirection = state.agendaGroup === 'direction';
   let html = '<div class="fh-agenda">';
-  if (byDayMode) {
-    const byDay = new Map();
-    for (const r of rows) {
-      const d = r.date || '';
-      if (!byDay.has(d)) byDay.set(d, []);
-      byDay.get(d).push(r);
-    }
-    for (const [day, dayRows] of [...byDay.entries()].sort()) {
+
+  if (!byDirection) {
+    for (const [day, dayRows] of agendaDaysFromRows(rows)) {
       const leaving = dayRows.filter((r) => isLeaving(r, hubs));
       const returning = dayRows.filter((r) => isReturning(r, hubs));
       const sample = dayRows[0];
@@ -3012,70 +3162,36 @@ function renderAgenda(rows) {
     return html;
   }
 
-  const buckets =
-    dir === 'both'
-      ? [
-          { title: `Leaving ${hubs.join(', ')}`, rows: rows.filter((r) => isLeaving(r, hubs)) },
-          { title: `Returning to ${hubs.join(', ')}`, rows: rows.filter((r) => isReturning(r, hubs)) },
-        ]
-      : [{ title: '', rows }];
-  const use =
-    dir === 'both' && buckets.every((b) => !b.rows.length) ? [{ title: 'All', rows }] : buckets;
+  const buckets = [
+    { title: `Out · Leaving ${hubs.join(', ')}`, rows: rows.filter((r) => isLeaving(r, hubs)), sub: 'fh-day-sub-out' },
+    { title: `In · Returning to ${hubs.join(', ')}`, rows: rows.filter((r) => isReturning(r, hubs)), sub: 'fh-day-sub-in' },
+  ];
+  const use = buckets.every((b) => !b.rows.length) ? [{ title: 'All', rows, sub: '' }] : buckets;
 
   for (const bucket of use) {
-    if (!state.groupVoyages) {
-      if (bucket.title) {
-        html += `<h3 class="fh-day-head">${escapeHtml(bucket.title)} · ${bucket.rows.length}</h3>`;
-        if (!bucket.rows.length) {
-          html += `<p class="muted">None in cache — Fetch if needed.</p>`;
-          continue;
-        }
-      } else if (!bucket.rows.length) {
-        return '<p class="muted">No sailings.</p>';
-      }
-      html += renderDay(bucket.rows);
+    html += `<section class="fh-agenda-day"><h3 class="fh-day-head">${escapeHtml(bucket.title)}</h3>`;
+    if (!bucket.rows.length) {
+      html += `<p class="muted">None in cache — Fetch if needed.</p></section>`;
       continue;
     }
-    const voyages = groupVoyages(sortLegsByTime(bucket.rows));
-    if (bucket.title) {
-      html += `<h3 class="fh-day-head">${escapeHtml(bucket.title)} · ${voyages.length}</h3>`;
-      if (!voyages.length) {
-        html += `<p class="muted">None in cache — Fetch if needed.</p>`;
-        continue;
-      }
-    } else if (!voyages.length) {
-      return '<p class="muted">No sailings.</p>';
+    for (const [day, dayRows] of agendaDaysFromRows(bucket.rows)) {
+      const sample = dayRows[0];
+      html += `<h4 class="fh-day-sub ${bucket.sub}">${escapeHtml(sample?.date_display || day)} · ${escapeHtml(sample?.weekday || '')} · ${dayRows.length}</h4>`;
+      html += renderAgendaBucketBody(dayRows);
     }
-    const byDay = new Map();
-    for (const v of voyages) {
-      const d = v.date || '';
-      if (!byDay.has(d)) byDay.set(d, []);
-      byDay.get(d).push(v);
-    }
-    for (const [day, list] of [...byDay.entries()].sort()) {
-      html += `<h4 class="fh-day-sub">${escapeHtml(list[0]?.date_display || day)} · ${escapeHtml(list[0]?.weekday || '')}</h4>`;
-      const past = list.filter(isPastToday);
-      if (past.length) {
-        html += `<details class="fh-earlier"><summary>Earlier today (${past.length})</summary>${past.map(voyageCardHtml).join('')}</details>`;
-      }
-      for (const v of list) {
-        if (!past.includes(v)) html += voyageCardHtml(v);
-      }
-    }
+    html += '</section>';
   }
   html += '</div>';
   return html;
 }
 
-function orderWeekDayRows(dayRows, hubs, showDir) {
-  const leaving = showDir === 'in' ? [] : dayRows.filter((r) => isLeaving(r, hubs));
-  const returning = showDir === 'out' ? [] : dayRows.filter((r) => isReturning(r, hubs));
-  const other =
-    showDir === 'both' ? dayRows.filter((r) => !isLeaving(r, hubs) && !isReturning(r, hubs)) : [];
-  if (state.weekLegOrder === 'by_time') {
-    return sortLegsByTime(dayRows);
-  }
-  // Time-sort within each bucket so out_in ≠ interleaved by_time.
+function orderWeekDayRows(dayRows, hubs = null, showDir = 'both') {
+  // Week cells are already Out-only / Return-only → plain time sort.
+  // Month cells mix directions → Out, then other, then Return.
+  if (!hubs || showDir !== 'both') return sortLegsByTime(dayRows);
+  const leaving = dayRows.filter((r) => isLeaving(r, hubs));
+  const returning = dayRows.filter((r) => isReturning(r, hubs));
+  const other = dayRows.filter((r) => !isLeaving(r, hubs) && !isReturning(r, hubs));
   return [...sortLegsByTime(leaving), ...sortLegsByTime(other), ...sortLegsByTime(returning)];
 }
 
@@ -3130,8 +3246,8 @@ function renderWeek(rows) {
       showDir === 'both'
         ? dayRows.filter((r) => !isLeaving(r, hubs) && !isReturning(r, hubs))
         : [];
-    const out = weekItemsHtml(orderWeekDayRows([...leaving, ...other], hubs, 'out'));
-    const inn = weekItemsHtml(orderWeekDayRows(returning, hubs, 'in'));
+    const out = weekItemsHtml(orderWeekDayRows([...leaving, ...other]));
+    const inn = weekItemsHtml(orderWeekDayRows(returning));
     days.push({
       title: `${iso.slice(8)} ${dow}`,
       out,
@@ -3244,7 +3360,7 @@ function corridorLabel(origin, dest, hubs) {
 
 /**
  * Lowest–highest fare per undirected corridor (go+return paired).
- * Right column: out N · return M relative to selected hub(s).
+ * Out / Return counts relative to selected hub(s); sorted From then To.
  */
 function monthPriceSummary(rows) {
   const hubs = hubNames();
@@ -3256,8 +3372,25 @@ function monthPriceSummary(rows) {
     const bd = portKey(d);
     if (!ao || !bd || ao === bd) continue;
     const key = ao < bd ? `${ao}|${bd}` : `${bd}|${ao}`;
-    const e = by.get(key) || { min: Infinity, max: -Infinity, out: 0, ret: 0, label: '' };
-    if (!e.label) e.label = corridorLabel(o, d, hubs);
+    const e = by.get(key) || {
+      min: Infinity,
+      max: -Infinity,
+      out: 0,
+      ret: 0,
+      label: '',
+      from: '',
+      to: '',
+      fromKey: '',
+      toKey: '',
+    };
+    if (!e.label) {
+      e.label = corridorLabel(o, d, hubs);
+      const parts = e.label.split(/\s*↔\s*/);
+      e.from = parts[0] || o;
+      e.to = parts[1] || d;
+      e.fromKey = portKey(e.from);
+      e.toKey = portKey(e.to);
+    }
     const nums = priceNumbers(r.price);
     if (nums.length) {
       e.min = Math.min(e.min, ...nums);
@@ -3277,21 +3410,17 @@ function monthPriceSummary(rows) {
     if (!Number.isFinite(e.min) || e.max < 0) return '—';
     return e.max > e.min ? `${fmt(e.min)}–${fmt(e.max)}` : fmt(e.min);
   };
-  const counts = (e) => {
-    const out = e.out > 0 ? `out ${e.out}` : 'out —';
-    const ret = e.ret > 0 ? `return ${e.ret}` : 'return —';
-    return `${out} · ${ret}`;
-  };
   const body = [...by.values()]
     .sort((a, b) => {
-      const am = Number.isFinite(a.min) ? a.min : Infinity;
-      const bm = Number.isFinite(b.min) ? b.min : Infinity;
-      if (am !== bm) return am - bm;
-      return a.label.localeCompare(b.label, undefined, { sensitivity: 'base' });
+      const fromCmp = a.fromKey.localeCompare(b.fromKey, undefined, { sensitivity: 'base' });
+      if (fromCmp) return fromCmp;
+      return a.toKey.localeCompare(b.toKey, undefined, { sensitivity: 'base' });
     })
     .map(
       (e) =>
-        `<tr><td>${escapeHtml(e.label)}</td><td>${fareCell(e)}</td><td class="fh-price-counts">${escapeHtml(counts(e))}</td></tr>`,
+        `<tr><td>${escapeHtml(e.label)}</td><td>${fareCell(e)}</td>` +
+        `<td class="fh-price-counts">${e.out > 0 ? e.out : '—'}</td>` +
+        `<td class="fh-price-counts">${e.ret > 0 ? e.ret : '—'}</td></tr>`,
     )
     .join('');
   const month = new Date(`${focusDate().slice(0, 7)}-01T12:00:00`).toLocaleDateString(undefined, {
@@ -3304,7 +3433,7 @@ function monthPriceSummary(rows) {
     `<h3 class="fh-month-prices-title">Prices this month <span class="fh-prices-month">· ${escapeHtml(month)}</span></h3>` +
     `<button type="button" class="ghost-dark fh-prices-print" title="Print only this price table, on its own page">Print prices</button>` +
     `</div>` +
-    `<table class="fh-price-table"><thead><tr><th>Route</th><th>Fare range</th><th>Out / return</th></tr></thead>` +
+    `<table class="fh-price-table"><thead><tr><th>Route</th><th>Fare range</th><th>Out</th><th>Return</th></tr></thead>` +
     `<tbody>${body}</tbody></table></div>`
   );
 }
@@ -3786,6 +3915,10 @@ mainEl.addEventListener('click', (ev) => {
     if (state.monthPane === next) return;
     state.monthPane = next;
     savePrefs();
+    applySmartDisplay();
+    applyBoardFit();
+    applyBoardFont();
+    renderLegFieldsUi();
     render();
     return;
   }
@@ -3802,7 +3935,7 @@ mainEl.addEventListener('click', (ev) => {
 body{font:13px/1.4 system-ui,sans-serif;margin:1rem;color:#14222a}
 h1{font:700 1.2rem Georgia,serif;margin:0 0 .2rem}p{margin:0 0 .8rem;color:#5a6d72}
 table{border-collapse:collapse;width:100%}th,td{border:1px solid #c9d6d3;padding:4px 6px;text-align:left}
-th{background:#eef3f2}.fh-price-counts{white-space:nowrap}button{font:inherit;padding:.3rem .8rem;margin:0 0 .8rem}@media print{button{display:none}}
+th{background:#eef3f2}td:nth-child(n+2),th:nth-child(n+2){text-align:right;white-space:nowrap}button{font:inherit;padding:.3rem .8rem;margin:0 0 .8rem}@media print{button{display:none}}
 </style></head><body><button onclick="print()">Print</button><h1>${escapeHtml(title)}</h1>
 <p>Lowest–highest fare per corridor (go+return paired) · Schedules: Ferryhopper</p>${table}
 <script>setTimeout(function(){print()},300)<\/script></body></html>`;
@@ -3886,9 +4019,17 @@ document.getElementById('fh-smart-display')?.addEventListener('change', (e) => {
 });
 document.querySelectorAll('[data-board-fit]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    state.boardFit = btn.dataset.boardFit === 'shrink' ? 'shrink' : 'scroll';
+    viewChrome().fit = btn.dataset.boardFit === 'shrink' ? 'shrink' : 'scroll';
+    saveViewChromePrefs();
     savePrefs();
     applyBoardFit();
+  });
+});
+document.querySelectorAll('[data-table-fit]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.tableFit = btn.dataset.tableFit === 'fit' ? 'fit' : 'natural';
+    savePrefs();
+    applyTableFit();
   });
 });
 document.querySelectorAll('[data-chrome-density]').forEach((btn) => {
@@ -3902,14 +4043,6 @@ document.querySelectorAll('[data-agenda-group]').forEach((btn) => {
   btn.addEventListener('click', () => {
     state.agendaGroup = btn.dataset.agendaGroup === 'direction' ? 'direction' : 'day';
     syncSegGroup('data-agenda-group', state.agendaGroup);
-    savePrefs();
-    render();
-  });
-});
-document.querySelectorAll('[data-week-leg-order]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    state.weekLegOrder = btn.dataset.weekLegOrder === 'by_time' ? 'by_time' : 'out_in';
-    syncSegGroup('data-week-leg-order', state.weekLegOrder);
     savePrefs();
     render();
   });
@@ -3928,74 +4061,189 @@ document.getElementById('fh-trip-toggle')?.addEventListener('click', () => {
   renderTripSide();
 });
 function applyBoardFont(px) {
-  const n = Math.max(12, Math.min(18, Number(px) || 14));
+  const chrome = viewChrome();
+  const n = [12, 14, 16].includes(Number(px)) ? Number(px) : [12, 14, 16].includes(chrome.font) ? chrome.font : 14;
+  chrome.font = n;
   document.documentElement.style.setProperty('--fh-board-font', `${n}px`);
-  const el = document.getElementById('fh-font');
-  if (el && String(el.value) !== String(n)) el.value = String(n);
+  syncSegGroup('data-board-font', String(n));
 }
-document.getElementById('fh-font')?.addEventListener('input', (e) => {
-  applyBoardFont(e.target.value);
+document.querySelectorAll('[data-board-font]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    applyBoardFont(btn.dataset.boardFont);
+    saveViewChromePrefs();
+    savePrefs();
+  });
+});
+
+function orderedLegKeysFrom(ord) {
+  const seen = new Set();
+  const out = [];
+  for (const k of ord || []) {
+    if (LEG_FIELD_KEYS.includes(k) && !seen.has(k)) {
+      seen.add(k);
+      out.push(k);
+    }
+  }
+  for (const k of LEG_FIELD_KEYS) {
+    if (!seen.has(k)) out.push(k);
+  }
+  return out;
+}
+
+function loadViewChromePrefs(prefs = {}) {
+  const defaults = { agenda: { fit: 'scroll', font: 14 }, week: { fit: 'scroll', font: 14 }, month: { fit: 'scroll', font: 14 }, vessels: { fit: 'scroll', font: 14 } };
+  let stored = null;
   try {
-    localStorage.setItem('fh-board-font', String(e.target.value));
-  } catch (_) {
+    stored = JSON.parse(localStorage.getItem('fh-view-chrome') || 'null');
+  } catch {
+    stored = null;
+  }
+  const src = stored && typeof stored === 'object' ? stored : prefs.view_chrome;
+  state.viewChrome = { ...defaults };
+  if (src && typeof src === 'object') {
+    for (const key of Object.keys(defaults)) {
+      const row = src[key];
+      if (!row || typeof row !== 'object') continue;
+      state.viewChrome[key] = {
+        fit: row.fit === 'shrink' ? 'shrink' : 'scroll',
+        font: [12, 14, 16].includes(Number(row.font)) ? Number(row.font) : 14,
+      };
+    }
+  } else {
+    // Migrate legacy single board_fit / board_font into all views.
+    const legacyFit = prefs.board_fit === 'shrink' ? 'shrink' : 'scroll';
+    let legacyFont = 14;
+    try {
+      legacyFont = Number(localStorage.getItem('fh-board-font') || prefs.board_font || 14);
+    } catch {
+      legacyFont = Number(prefs.board_font || 14) || 14;
+    }
+    if (![12, 14, 16].includes(legacyFont)) legacyFont = 14;
+    for (const key of Object.keys(defaults)) {
+      state.viewChrome[key] = { fit: legacyFit, font: legacyFont };
+    }
+  }
+}
+
+function saveViewChromePrefs() {
+  try {
+    localStorage.setItem('fh-view-chrome', JSON.stringify(state.viewChrome));
+  } catch {
     /* ignore */
   }
-});
-try {
-  applyBoardFont('12'); // font option removed: smallest size
-} catch (_) {
-  applyBoardFont(14);
 }
 
 function loadLegFieldPrefs() {
+  state.legByView = { week: defaultLegPack(), month: defaultLegPack() };
   try {
+    const byView = JSON.parse(localStorage.getItem('fh-leg-by-view') || 'null');
+    if (byView && typeof byView === 'object') {
+      state.legByView.week = cloneLegPack(byView.week);
+      state.legByView.month = cloneLegPack(byView.month);
+      return;
+    }
+    // Migrate legacy single pack → both views.
     const vis = JSON.parse(localStorage.getItem('fh-leg-visible') || 'null');
     const bld = JSON.parse(localStorage.getItem('fh-leg-bold') || 'null');
-    if (vis && typeof vis === 'object') {
-      for (const [k] of LEG_FIELDS) {
-        if (typeof vis[k] === 'boolean') state.fieldVisible[k] = vis[k];
-      }
-    }
-    if (bld && typeof bld === 'object') {
-      for (const [k] of LEG_FIELDS) {
-        if (typeof bld[k] === 'boolean') state.fieldBold[k] = bld[k];
-      }
-    }
+    const ord = JSON.parse(localStorage.getItem('fh-leg-order') || 'null');
+    const legacy = cloneLegPack({ visible: vis, bold: bld, order: ord });
+    state.legByView.week = cloneLegPack(legacy);
+    state.legByView.month = cloneLegPack(legacy);
   } catch (_) {
-    /* ignore */
+    /* keep defaults */
   }
 }
 
 function saveLegFieldPrefs() {
   try {
-    localStorage.setItem('fh-leg-visible', JSON.stringify(state.fieldVisible));
-    localStorage.setItem('fh-leg-bold', JSON.stringify(state.fieldBold));
+    localStorage.setItem(
+      'fh-leg-by-view',
+      JSON.stringify({
+        week: legPack('week'),
+        month: legPack('month'),
+      }),
+    );
   } catch (_) {
     /* ignore */
   }
+}
+
+function renderLegFieldsUi() {
+  const root = document.getElementById('fh-fields');
+  if (!root) return;
+  const pack = legPack();
+  const labelOf = Object.fromEntries(LEG_FIELDS);
+  root.innerHTML =
+    `<div class="fh-fields-head"><span></span><span>Field</span><span>Show</span><span>Bold</span><span title="Break: start a new row before this field">BR</span></div>` +
+    orderedLegKeys(pack)
+      .map(
+        (key) => `<div class="fh-fields-row" draggable="true" data-leg-key="${key}">
+        <span class="fh-fields-drag" title="Drag to reorder" aria-hidden="true">⋮⋮</span>
+        <span class="fh-fields-name">${escapeHtml(labelOf[key] || key)}</span>
+        <input type="checkbox" data-leg-vis="${key}" ${pack.visible[key] ? 'checked' : ''} />
+        <input type="checkbox" data-leg-bold="${key}" ${pack.bold[key] ? 'checked' : ''} />
+        <input type="checkbox" data-leg-br="${key}" ${pack.br[key] ? 'checked' : ''} title="Start a new row before this field" />
+      </div>`,
+      )
+      .join('');
 }
 
 function initLegFieldsUi() {
   const root = document.getElementById('fh-fields');
   if (!root) return;
   loadLegFieldPrefs();
-  root.innerHTML =
-    `<div class="fh-fields-head"><span>Field</span><span>Show</span><span>Bold</span></div>` +
-    LEG_FIELDS.map(
-      ([key, label]) => `<label class="fh-fields-row">
-        <span>${escapeHtml(label)}</span>
-        <input type="checkbox" data-leg-vis="${key}" ${state.fieldVisible[key] ? 'checked' : ''} />
-        <input type="checkbox" data-leg-bold="${key}" ${state.fieldBold[key] ? 'checked' : ''} />
-      </label>`,
-    ).join('');
+  renderLegFieldsUi();
+  let dragKey = '';
   root.addEventListener('change', (e) => {
     const t = e.target;
     if (!(t instanceof HTMLInputElement)) return;
+    const pack = legPack();
     const visKey = t.dataset.legVis;
     const boldKey = t.dataset.legBold;
-    if (visKey) state.fieldVisible[visKey] = t.checked;
-    if (boldKey) state.fieldBold[boldKey] = t.checked;
+    const brKey = t.dataset.legBr;
+    if (visKey) pack.visible[visKey] = t.checked;
+    if (boldKey) pack.bold[boldKey] = t.checked;
+    if (brKey) pack.br[brKey] = t.checked;
     saveLegFieldPrefs();
+    render();
+  });
+  root.addEventListener('dragstart', (e) => {
+    const row = e.target.closest('.fh-fields-row[data-leg-key]');
+    if (!row) return;
+    dragKey = row.dataset.legKey || '';
+    row.classList.add('is-dragging');
+    e.dataTransfer?.setData('text/plain', dragKey);
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+  });
+  root.addEventListener('dragend', () => {
+    root.querySelectorAll('.fh-fields-row.is-dragging, .fh-fields-row.is-drag-over').forEach((el) => {
+      el.classList.remove('is-dragging', 'is-drag-over');
+    });
+    dragKey = '';
+  });
+  root.addEventListener('dragover', (e) => {
+    const row = e.target.closest('.fh-fields-row[data-leg-key]');
+    if (!row || !dragKey) return;
+    e.preventDefault();
+    root.querySelectorAll('.fh-fields-row.is-drag-over').forEach((el) => el.classList.remove('is-drag-over'));
+    if (row.dataset.legKey !== dragKey) row.classList.add('is-drag-over');
+  });
+  root.addEventListener('drop', (e) => {
+    const row = e.target.closest('.fh-fields-row[data-leg-key]');
+    if (!row || !dragKey) return;
+    e.preventDefault();
+    const toKey = row.dataset.legKey;
+    if (!toKey || toKey === dragKey) return;
+    const pack = legPack();
+    const order = orderedLegKeys(pack);
+    const from = order.indexOf(dragKey);
+    const to = order.indexOf(toKey);
+    if (from < 0 || to < 0) return;
+    order.splice(from, 1);
+    order.splice(to, 0, dragKey);
+    pack.order = order;
+    saveLegFieldPrefs();
+    renderLegFieldsUi();
     render();
   });
 }

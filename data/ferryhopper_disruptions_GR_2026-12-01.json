@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-01",
+  "country": "GR",
+  "retrieved_at": "2026-11-29T18:05:36Z",
+  "data": {
+    "disruptions": [
+      {
+        "type": "Trip Cancellation",
+        "title": "FAST FERRIES - Trip cancellations for ferries D. Solomos and Adamantios Korais due to adverse weather",
+        "content": "<p>Due to forecast adverse weather conditions, the following Fast Ferries trips have been <strong>cancelled</strong>.</p><p>Ferry D. Solomos on <strong>Monday, 30 November 2026</strong>:</p><ul><li><p>Piraeus - Sifnos at 14:15</p></li><li><p>Serifos - Santorini at 18:30</p></li></ul><p>Ferry D. Solomos on <strong>Tuesday, 1 December 2026</strong>:</p><ul><li><p>Santorini - Piraeus at 09:00</p></li><li><p>Sifnos - Piraeus at 14:35</p></li><li><p>Serifos - Piraeus at 15:30</p></li></ul><p>Ferry Adamantios Korais:</p><ul><li><p>Scheduled trips on <strong>Sunday, 29 November 2026</strong></p></li><li><p>Scheduled trips on <strong>Monday, 30 November 2026</strong></p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TRIP_CANCELLATION",
+        "updatedAt": "2026-11-28T10:43:02+00:00"
+      },
+      {
+        "type": "Weather disruption",
+        "title": "BLUE STAR FERRIES - Trip cancellations for ferry BLUE STAR PATMOS",
+        "content": "<p>The following trips operated by Blue Star Ferries with ferry BLUE STAR PATMOS will remain <strong>cancelled</strong>:</p><ul><li><p><strong>Monday, 30 November 2026</strong>: Rhodes - Symi - Tilos - Nisyros - Kos - Kalymnos - Astypalaia - Piraeus, departing from Rhodes at 16:00.</p></li><li><p><strong>Tuesday, 1 December 2026</strong>: Piraeus - Patmos - Leipsoi - Leros - Kalymnos - Kos - Symi - Rhodes, departing from Piraeus at 15:00.</p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "WEATHER",
+        "updatedAt": null
+      },
+      {
+        "type": "Weather disruption",
+        "title": "HELLENIC SEAWAYS - Trip suspensions on multiple routes due to adverse weather",
+        "content": "<p>Due to adverse weather conditions in the Saronic Gulf, the following trips operated by Hellenic Seaways will be suspended:</p><p><strong>Sunday, 29 November 2026</strong></p><ul><li><p>Piraeus - Poros - Hydra - Spetses and return at 10:00</p></li><li><p>Piraeus - Aegina and return at 14:40</p></li><li><p>Piraeus - Aegina - Agistri and return at 16:30</p></li><li><p>Piraeus - Poros - Hydra - Ermioni - Spetses - Porto Heli at 17:00</p></li></ul><p><strong>Monday, 30 November 2026</strong></p><ul><li><p>Porto Heli - Spetses - Ermioni - Hydra - Poros - Piraeus at 06:00</p></li><li><p>Piraeus - Aegina and return at 06:30</p></li><li><p>Piraeus - Aegina - Agistri and return at 08:30</p></li><li><p>Piraeus - Poros - Hydra - Spetses and return at 09:00</p></li><li><p>Piraeus - Aegina and return at 10:40</p></li><li><p>Piraeus - Aegina - Agistri and return at 11:30</p></li><li><p>Piraeus - Aegina - Agistri and return at 12:30</p></li><li><p>Piraeus - Aegina and return at 14:40</p></li><li><p>Piraeus - Aegina - Agistri and return at 16:30</p></li><li><p>Piraeus - Poros - Hydra - Ermioni - Spetses - Porto Heli at 17:00</p></li></ul><p><strong>Tuesday, 1 December 2026</strong></p><ul><li><p>Porto Heli - Spetses - Ermioni - Hydra - Poros - Piraeus at 06:00</p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "WEATHER",
+        "updatedAt": null
+      },
+      {
+        "type": "Ship change",
+        "title": "BLUE STAR FERRIES - Vessel change for Piraeus - Serifos - Santorini - Heraklion",
+        "content": "<p>From <strong>13 November</strong> to <strong>12 December</strong>, BLUE STAR 1 is scheduled to operate the Piraeus - Serifos - Santorini - Heraklion route, replacing ARIADNE due to operational reasons.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "VESSEL_CHANGE",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "SEAJETS - Trip schedule modification for ferry SUPER STAR",
+        "content": "<p>Between <strong>12 November 2026</strong> and <strong>15 January 2027</strong>, Saturday trips operated by Seajets with ferry SUPER STAR from Rafina to Andros - Tinos - Mykonos will depart at 14:30. </p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      }
+    ]
+  }
+}

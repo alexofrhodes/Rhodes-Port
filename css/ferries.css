@@ -113,14 +113,52 @@
 .fh-ctrl-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.15rem 0.3rem;
+  gap: 0.25rem 0.35rem;
   align-items: center;
 }
 
+.fh-ctrl-cluster {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.3rem;
+  min-width: 0;
+}
+
+/* When keeps natural width; Views sits beside it, or wraps as a full strip below. */
+.fh-when-cluster {
+  flex: 0 1 auto;
+}
+
+.fh-views-cluster {
+  flex: 999 1 22rem;
+  margin-left: 1rem;
+  padding-left: 1rem;
+  border-left: 1px solid rgba(232, 244, 242, 0.45);
+  column-gap: 0.35rem;
+}
+
+.fh-views-cluster .fh-ctrl-tag {
+  margin-right: 0.35rem;
+}
+
 .fh-top .ghost,
-.fh-top .seg-btn {
-  padding: 0.2rem 0.4rem;
+.fh-top .seg-btn,
+.fh-top .fh-menu > summary {
+  min-height: 1.9rem;
+  padding: 0.22rem 0.5rem;
   font-size: 0.78rem;
+  line-height: 1.15;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+.fh-top .fh-settings-btn,
+.fh-top .fh-disrupt-btn,
+.fh-top .fh-tv-btn {
+  min-height: 1.9rem;
+  min-width: 2.1rem;
+  justify-content: center;
 }
 
 .fh-ctrl-tag {
@@ -451,12 +489,13 @@ body.fh-is-dragging {
 .fh-side-tab {
   flex: 1 1 0;
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.84rem;
   font-weight: 700;
   border: 0;
   background: transparent;
   color: #1a2e2a;
-  padding: 0.2rem 0.3rem;
+  padding: 0.52rem 0.55rem;
+  min-height: 2.2rem;
   border-radius: 3px;
   cursor: pointer;
   line-height: 1.2;
@@ -496,6 +535,13 @@ body.fh-is-dragging {
   color: var(--sea-mid, #146377);
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+.fh-view-opts-label {
+  margin: 0.65rem 0 0.2rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--line, #d5e0dd);
+  font-size: 0.8rem;
 }
 
 .fh-filter-sec {
@@ -563,6 +609,17 @@ body.fh-is-dragging {
   flex: 1 1 auto;
   white-space: normal;
   line-height: 1.2;
+}
+
+/* Theme picker: shorten RK pill buttons so the first Display row is not oversized. */
+#fh-theme.rk-seg {
+  font-size: 0.72rem;
+  gap: 0.2rem;
+}
+#fh-theme.rk-seg > button {
+  min-height: 1.7rem;
+  padding: 0.15rem 0.5rem;
+  line-height: 1.1;
 }
 
 .fh-panel-pos {
@@ -956,6 +1013,46 @@ tr.fh-pickable:hover {
   font-weight: 700;
 }
 
+/* Natural: fixed-ish narrow cols; Route claims the leftover width. */
+.fh-day-table {
+  min-width: 100%;
+}
+.fh-day-table .col-date { white-space: nowrap; width: 6.2rem; }
+.fh-day-table .col-dir { white-space: nowrap; width: 2.4rem; }
+.fh-day-table .col-depart,
+.fh-day-table .col-arrive { white-space: nowrap; width: 3.4rem; }
+.fh-day-table .col-vessel { white-space: nowrap; width: 9.5rem; }
+.fh-day-table .col-price { white-space: nowrap; width: 4.8rem; }
+.fh-day-table .col-duration { white-space: nowrap; width: 4.2rem; }
+.fh-day-table .fh-pick-th,
+.fh-day-table .fh-pick-td { white-space: nowrap; width: 4.5rem; }
+.fh-day-table .col-route {
+  width: 99%;
+  min-width: 16rem;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+/* Fit: fixed layout keeps the whole table inside the board. */
+body.fh-table-fit .fh-day-table {
+  table-layout: fixed;
+}
+body.fh-table-fit .fh-day-table .col-date { width: 6.2rem; }
+body.fh-table-fit .fh-day-table .col-dir { width: 2.4rem; }
+body.fh-table-fit .fh-day-table .col-depart,
+body.fh-table-fit .fh-day-table .col-arrive { width: 3.4rem; }
+body.fh-table-fit .fh-day-table .col-vessel { width: 16%; }
+body.fh-table-fit .fh-day-table .col-route {
+  width: 42%;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+body.fh-table-fit .fh-day-table .col-price { width: 5rem; }
+body.fh-table-fit .fh-day-table .col-duration { width: 4.2rem; }
+body.fh-table-fit .fh-day-table .fh-pick-th,
+body.fh-table-fit .fh-day-table .fh-pick-td { width: 4.5rem; }
+
 .fh-day-cards {
   display: none;
   flex-direction: column;
@@ -1265,8 +1362,8 @@ tr.fh-pickable:hover {
 .fh-fields-head,
 .fh-fields-row {
   display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 0.55rem;
+  grid-template-columns: 1.1rem 1fr auto auto auto;
+  gap: 0.35rem;
   align-items: center;
 }
 
@@ -1280,6 +1377,26 @@ tr.fh-pickable:hover {
 .fh-fields-row {
   margin: 0;
   font-weight: 500;
+  cursor: grab;
+  border-radius: 4px;
+  padding: 0.1rem 0.15rem;
+}
+.fh-fields-row.is-dragging {
+  opacity: 0.45;
+}
+.fh-fields-row.is-drag-over {
+  outline: 1px dashed var(--sea-mid, #146377);
+  background: rgba(20, 99, 119, 0.08);
+}
+.fh-fields-drag {
+  color: #7a8a90;
+  font-size: 0.7rem;
+  letter-spacing: -0.08em;
+  user-select: none;
+  cursor: grab;
+}
+.fh-fields-name {
+  min-width: 0;
 }
 
 .fh-fields-row input {
@@ -1288,18 +1405,36 @@ tr.fh-pickable:hover {
   justify-self: center;
 }
 
-.fh-leg-line1 {
+/* Week/month legs: left-aligned rows; BR decides inline vs new row. */
+.fh-leg-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.25rem;
   line-height: 1.3;
+  text-align: left;
 }
-
+.fh-leg-dir {
+  flex: 0 0 auto;
+}
+.fh-leg-inline {
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.fh-leg-line1,
+.fh-leg-line2,
+.fh-leg-when-row {
+  line-height: 1.3;
+  text-align: left;
+  justify-content: flex-start;
+}
 .fh-leg-line2 {
   margin: 0.1rem 0 0;
-  line-height: 1.3;
   font-size: 0.92em;
 }
-
-.fh-leg-line1 strong,
-.fh-leg-line2 strong {
+.fh-leg-row strong,
+.fh-leg-inline strong {
   font-weight: 700;
 }
 
@@ -1487,7 +1622,8 @@ tr.fh-pickable:hover {
   position: sticky;
   top: 0;
   z-index: 3;
-  background: #f8faf9;
+  background: var(--fh-surface, #f8faf9);
+  color: var(--ink, inherit);
   padding: 0.25rem 0.15rem;
   border-bottom: 1px solid var(--line, #d5e0dd);
 }
@@ -1500,7 +1636,7 @@ tr.fh-pickable:hover {
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--sea-mid, #146377);
-  background: #eef3f2;
+  background: var(--fh-surface-2, #eef3f2);
   padding: 0.15rem 0.2rem;
   border-radius: 3px;
 }
@@ -1596,6 +1732,9 @@ body.fh-board-fit-scroll .fh-day-table th,
 body.fh-board-fit-scroll .fh-day-table td {
   white-space: nowrap;
 }
+body.fh-board-fit-scroll .fh-day-table .col-route {
+  white-space: normal;
+}
 
 body.fh-board-fit-shrink .fh-day-office,
 body.fh-board-fit-shrink .fh-agenda {
@@ -1634,10 +1773,11 @@ body.fh-board-fit-shrink .fh-vessel-week-grid {
   overflow-x: visible;
 }
 
+/* Fit mode: scale with --fh-board-font (was absolute rem → S/M/L looked dead). */
 body.fh-board-fit-shrink .fh-week-item,
 body.fh-board-fit-shrink .fh-month-cell,
 body.fh-board-fit-shrink .fh-vessel-week-col {
-  font-size: 0.65rem;
+  font-size: 0.78em;
 }
 
 body.fh-board-fit-shrink .fh-week-col,
@@ -1649,6 +1789,8 @@ body.fh-board-fit-shrink .fh-vessel-week-col {
 }
 
 body.fh-board-fit-shrink .fh-week-dests,
+body.fh-board-fit-shrink .fh-leg-row,
+body.fh-board-fit-shrink .fh-leg-when-row,
 body.fh-board-fit-shrink .fh-leg-line1,
 body.fh-board-fit-shrink .fh-leg-line2 {
   overflow-wrap: anywhere;
@@ -1715,24 +1857,44 @@ body.fh-chrome-comfortable .fh-data-panel {
   grid-area: data;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.15rem 0.3rem;
+  align-items: flex-end;
+  gap: 0.25rem 0.45rem;
   position: static;
   min-width: 0;
   width: 100%;
-  padding: 0;
+  padding: 0.1rem 0 0;
   margin: 0;
   background: transparent;
   border: 0;
   border-radius: 0;
   box-shadow: none;
 }
+body.fh-chrome-comfortable .fh-data-panel .fh-tag-data {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  min-height: 1.9rem;
+  margin: 0 0.15rem 0 0;
+  padding-bottom: 0.15rem;
+}
+body.fh-chrome-comfortable .fh-data-panel .fh-fetch-range {
+  align-items: flex-end;
+}
+body.fh-chrome-comfortable .fh-data-panel .ghost,
+body.fh-chrome-comfortable .fh-data-panel .fh-check,
+body.fh-chrome-comfortable .fh-data-panel .fh-menu > summary {
+  min-height: 1.9rem;
+  align-self: flex-end;
+}
+body.fh-chrome-comfortable .fh-data-panel .fh-check {
+  padding-bottom: 0.2rem;
+}
 body.fh-chrome-compact .fh-ctrl-tag,
 body.fh-chrome-compact .fh-tag-data {
   display: none;
 }
 body.fh-chrome-comfortable .fh-tag-data {
-  display: inline;
+  display: inline-flex;
 }
 body.fh-chrome-compact .fh-strip-search {
   display: flex;
@@ -1776,10 +1938,9 @@ body.fh-chrome-compact .fh-data-panel .ghost {
   font-size: 0.7rem;
   margin-left: 0.15rem;
 }
-@media (min-width: 1200px) {
-  body.fh-chrome-compact .fh-strip-primary {
-    flex-wrap: nowrap;
-  }
+/* Views cluster may drop under When when the strip is tight — keep wrap. */
+body.fh-chrome-compact .fh-tag-views {
+  display: inline;
 }
 
 .fh-week-col {
@@ -1795,7 +1956,7 @@ body.fh-chrome-compact .fh-data-panel .ghost {
 
 .fh-week-col h3 {
   margin: 0 0 0.3rem;
-  font-size: 0.72rem;
+  font-size: 0.9em;
   font-weight: 700;
   flex: 0 0 auto;
 }
@@ -1949,7 +2110,9 @@ body.fh-chrome-compact .fh-data-panel .ghost {
 }
 
 .fh-agenda-day {
-  margin: 0 0 1rem;
+  margin: 0 0 0.65rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--line, #d5e0dd);
 }
 
 @media (min-width: 900px) {
@@ -1960,7 +2123,7 @@ body.fh-chrome-compact .fh-data-panel .ghost {
 }
 
 .fh-week-item {
-  font-size: 0.68rem;
+  font-size: 0.85em;
   padding: 0.35rem 0 0.4rem;
   border-top: 1px solid var(--line);
   line-height: 1.3;
@@ -2516,6 +2679,7 @@ body.fh-chrome-compact .fh-data-panel .ghost {
 .fh-vessel-table th:nth-child(3),
 .fh-vessel-table td:nth-child(3) {
   width: 4.5em;
+  text-align: center;
 }
 
 .fh-vessel-table th {
@@ -2611,7 +2775,7 @@ body.fh-chrome-compact .fh-data-panel .ghost {
   padding: 0.25rem;
   background: #fff;
   cursor: pointer;
-  font-size: 0.72rem;
+  font-size: 0.85em; /* relative to --fh-board-font */
   color: inherit;
   text-decoration: none;
   display: block;
@@ -2620,7 +2784,7 @@ body.fh-chrome-compact .fh-data-panel .ghost {
 
 .fh-month-detail .fh-month-cell {
   min-height: 8.5rem;
-  font-size: 0.65rem;
+  font-size: 0.8em;
 }
 
 .fh-month-head {
@@ -2643,7 +2807,7 @@ body.fh-chrome-compact .fh-data-panel .ghost {
 .fh-month-leg {
   line-height: 1.25;
   margin-top: 0.15rem;
-  color: #314449;
+  color: inherit;
   white-space: normal;
   overflow: visible;
 }
@@ -2742,8 +2906,19 @@ body.fh-chrome-compact .fh-data-panel .ghost {
 .fh-earlier { margin: 6px 0; }
 .fh-earlier > summary { cursor: pointer; padding: 6px 0; font-size: 13px; color: var(--sea-mid); }
 .fh-earlier[open] > :not(summary) { opacity: 0.7; }
-.fh-ret-sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.fh-ret-sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
 .fh-ret-sugg p { width: 100%; margin: 0; }
+.fh-ret-sugg .fh-act-primary { font-weight: 600; }
+html[data-rk-theme="dark"] body.fh-page .fh-ret-sugg .fh-act {
+  background: #15191e;
+  color: var(--ink);
+  border-color: rgba(232, 234, 237, 0.22);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-ret-sugg .fh-act-primary {
+  background: #2f3842;
+  color: #fff;
+  border-color: #2f3842;
+}
 .fh-month-pane-bar {
   display: flex;
   align-items: center;
@@ -2788,8 +2963,19 @@ body.fh-chrome-compact .fh-data-panel .ghost {
 .fh-credit .muted, .fh-credit .rk-stamp { color: inherit; opacity: 1; }
 .fh-credit a { color: inherit; }
 .fh-now-btn[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
-.fh-apps { display: inline-flex; align-items: center; }
+.fh-apps { display: inline-flex; align-items: center; margin-right: 0.55rem; }
 .app-nav .rk-apps > summary { color: #e8f4f2; }
+.fh-page .app-nav > a:not(.nav-logo-link) {
+  border: 1px solid rgba(232, 244, 242, 0.35);
+  background: rgba(232, 244, 242, 0.08);
+}
+.fh-page .app-nav > a:not(.nav-logo-link):hover {
+  background: rgba(232, 244, 242, 0.16);
+}
+.fh-page .app-nav > a[aria-current="page"]:not(.nav-logo-link) {
+  background: rgba(232, 244, 242, 0.22);
+  border-color: rgba(232, 244, 242, 0.55);
+}
 .fh-board-btn { width: 100%; margin-top: 8px; }
 
 
@@ -2869,15 +3055,16 @@ body.fh-board-mode .fh-tv-btn { display: none; }
 .fh-foot {
   flex: 0 0 auto;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 0.5rem 0.75rem;
   padding: 0.25rem 0.6rem;
   font-size: 0.7rem;
   line-height: 1.3;
   background: #0a3d4a;
   color: rgba(232, 244, 242, 0.85);
+  text-align: center;
 }
 .fh-foot a {
   color: inherit;
@@ -2889,6 +3076,7 @@ body.fh-board-mode .fh-tv-btn { display: none; }
   flex: 0 1 auto;
   min-width: 0;
   white-space: nowrap;
+  text-align: center;
 }
 .fh-foot-status {
   flex: 1 1 8rem;
@@ -2896,7 +3084,7 @@ body.fh-board-mode .fh-tv-btn { display: none; }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-align: right;
+  text-align: center;
 }
 .fh-foot-status.error {
   color: #ffb4a8;
@@ -3006,12 +3194,20 @@ body.fh-board-fit-shrink .fh-vessel-table th {
 
 /* ---------- Vessel cards: name, + / stops and table in one box ---------- */
 .fh-vessel-block {
+  border: 0;
+  border-bottom: 1px solid var(--line, #d5e0dd);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.25rem 0 0.35rem;
+  margin: 0 0 0.2rem;
+  box-sizing: border-box;
+}
+.fh-vessels-week-mode .fh-vessel-block {
   border: 1px solid var(--line, #d5e0dd);
   border-radius: 6px;
   background: #fff;
   padding: 0.3rem 0.35rem 0.35rem;
   margin: 0 0 0.45rem;
-  box-sizing: border-box;
 }
 .fh-vessel-block .fh-vessel-head {
   flex-wrap: nowrap;
@@ -3128,7 +3324,7 @@ body.fh-board-fit-shrink .fh-vessel-block .fh-vessel-head h4 {
   flex-direction: column;
   gap: 0.4rem;
   padding: 0.6rem 0.7rem;
-  background: #fff;
+  background: var(--fh-surface, #fff);
   color: #14222a;
   border-radius: 10px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
@@ -3200,12 +3396,12 @@ html.fh-popup-open .fh-filters {
 
 /* Disruptions: a bigger warning icon and count */
 .fh-disrupt-icon {
-  font-size: 1.15rem;
+  font-size: 1.3rem;
   line-height: 1;
 }
 .fh-strip-search .fh-disrupt-count {
-  font-size: 0.8rem;
-  min-width: 1.35rem;
+  font-size: 0.88rem;
+  min-width: 1.5rem;
 }
 
 /* Bottom bar: app + data time; the status line only appears for errors */
@@ -3256,7 +3452,8 @@ html.fh-popup-open .fh-filters {
 
 /* ⚙ Display / Filters · TV in Views */
 .fh-settings-btn {
-  font-size: 1rem;
+  min-width: 2.1rem;
+  font-size: 1.05rem;
   line-height: 1;
   position: relative;
 }
@@ -3305,6 +3502,39 @@ html.fh-popup-open .fh-filters {
   }
   body.fh-filters-open .fh-layout .fh-filters {
     transform: translateX(0);
+  }
+  /* Mobile: readable vessels only; one day column at a time, no 6pt clipping. */
+  body.fh-board-fit-scroll .fh-vessel-week-grid,
+  body.fh-board-fit-shrink .fh-vessel-week-grid {
+    grid-template-columns: 1fr !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 0.45rem;
+  }
+  .fh-vessels-week-mode .fh-vessel-week-col {
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+  }
+  .fh-vessels-week-mode .fh-vessel-table {
+    width: 100% !important;
+    max-width: 100%;
+    table-layout: auto;
+  }
+  .fh-vessels-week-mode .fh-vessel-table th,
+  .fh-vessels-week-mode .fh-vessel-table td {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    font-size: 0.74rem;
+    padding: 2px 4px;
+    width: auto;
+  }
+  .fh-vessels-week-mode .fh-vessel-table td:first-child {
+    overflow-wrap: anywhere;
+  }
+  .fh-vessels-week-mode .fh-vessel-head h4 {
+    font-size: 0.95rem;
   }
 }
 
@@ -3376,7 +3606,317 @@ body.fh-trip-bar-on .fh-trip-bar {
 .fh-price-table th {
   background: #eef3f2;
 }
-.fh-price-table th:last-child,
-.fh-price-table td:last-child {
+.fh-price-table th:nth-child(n + 2),
+.fh-price-table td:nth-child(n + 2) {
   text-align: right;
+  white-space: nowrap;
+}
+
+/* Ferries dark: charcoal slate (no invert, no muddy teal wash). */
+html[data-rk-theme="dark"]:has(body.fh-page) {
+  filter: none !important;
+  background: #121417;
+  color-scheme: dark;
+}
+html[data-rk-theme="dark"] body.fh-page {
+  --ink: #e8eaed;
+  --foam: #dce3e8;
+  --panel: rgba(28, 32, 38, 0.97);
+  --line: rgba(232, 234, 237, 0.12);
+  --sea-deep: #121417;
+  --sea-mid: #8eb4c0;
+  --accent: #d4a06a;
+  --err: #f0a090;
+  --fh-surface: #171a1f;
+  --fh-surface-2: #1e242b;
+  --fh-row: #1a1e24;
+  --fh-row-alt: #21262e;
+  background: #121417;
+  color: var(--ink);
+}
+html[data-rk-theme="dark"] body.fh-page .atmosphere {
+  background:
+    radial-gradient(880px 400px at 10% -10%, rgba(142, 180, 192, 0.08), transparent 55%),
+    linear-gradient(165deg, #121417 0%, #161a20 50%, #13161a 100%);
+}
+html[data-rk-theme="dark"] body.fh-page .app-stage,
+html[data-rk-theme="dark"] body.fh-page .fh-layout,
+html[data-rk-theme="dark"] body.fh-page .fh-main,
+html[data-rk-theme="dark"] body.fh-page .fh-board,
+html[data-rk-theme="dark"] body.fh-page .fh-month-pane-bar {
+  background: var(--fh-surface);
+  color: var(--ink);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-filters,
+html[data-rk-theme="dark"] body.fh-page .fh-side-chrome,
+html[data-rk-theme="dark"] body.fh-page .fh-side-tabs {
+  background: #1c2128;
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-side-tab {
+  color: rgba(232, 234, 237, 0.72);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-side-tab.active,
+html[data-rk-theme="dark"] body.fh-page .fh-side-tab[aria-selected="true"] {
+  background: #2a313a;
+  color: var(--ink);
+  box-shadow: none;
+}
+html[data-rk-theme="dark"] body.fh-page .fh-filters .seg {
+  background: #15191e;
+}
+html[data-rk-theme="dark"] body.fh-page .fh-filters .seg-btn {
+  color: rgba(232, 234, 237, 0.78);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-filters .seg-btn.active {
+  background: #2f3842;
+  color: #fff;
+}
+html[data-rk-theme="dark"] body.fh-page .fh-check,
+html[data-rk-theme="dark"] body.fh-page .fh-panel-pos-label,
+html[data-rk-theme="dark"] body.fh-page .fh-filters-sub {
+  color: rgba(232, 234, 237, 0.78);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-view-opts-label {
+  border-top-color: var(--line);
+  color: var(--sea-mid);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-day-table th,
+html[data-rk-theme="dark"] body.fh-page .fh-month-head,
+html[data-rk-theme="dark"] body.fh-page .fh-price-table th {
+  background: #252b33;
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-day-table td,
+html[data-rk-theme="dark"] body.fh-page .fh-price-table,
+html[data-rk-theme="dark"] body.fh-page .fh-price-table td,
+html[data-rk-theme="dark"] body.fh-page .fh-vessels-week-mode .fh-vessel-block,
+html[data-rk-theme="dark"] body.fh-page .fh-week-vdual-cell,
+html[data-rk-theme="dark"] body.fh-page .fh-week-rows-cell,
+html[data-rk-theme="dark"] body.fh-page .fh-month-cell,
+html[data-rk-theme="dark"] body.fh-page .fh-week-col,
+html[data-rk-theme="dark"] body.fh-page .fh-card {
+  background: var(--fh-row);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-day-table tr:nth-child(even) td {
+  background: var(--fh-row-alt);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-day-table th,
+html[data-rk-theme="dark"] body.fh-page .fh-day-table td {
+  border-color: rgba(232, 234, 237, 0.1);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-agenda-day {
+  border-bottom-color: rgba(232, 234, 237, 0.1);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-board .fh-day-head,
+html[data-rk-theme="dark"] body.fh-page .fh-board .fh-day-sub {
+  background: var(--fh-surface);
+  color: var(--sea-mid);
+  border-bottom-color: var(--line);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-board .fh-day-sub {
+  background: var(--fh-surface-2);
+}
+html[data-rk-theme="dark"] body.fh-page .muted,
+html[data-rk-theme="dark"] body.fh-page .fh-week-dests {
+  color: rgba(232, 234, 237, 0.55);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-fields-head,
+html[data-rk-theme="dark"] body.fh-page .fh-fields {
+  color: rgba(232, 234, 237, 0.8);
+  border-color: var(--line);
+}
+html[data-rk-theme="dark"] body.fh-page input[type="date"],
+html[data-rk-theme="dark"] body.fh-page input[type="time"],
+html[data-rk-theme="dark"] body.fh-page input[type="search"],
+html[data-rk-theme="dark"] body.fh-page input[type="text"],
+html[data-rk-theme="dark"] body.fh-page select,
+html[data-rk-theme="dark"] body.fh-page textarea {
+  background: #15191e;
+  color: var(--ink);
+  border-color: rgba(232, 234, 237, 0.18);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-foot,
+html[data-rk-theme="dark"] body.fh-page footer.fh-foot {
+  background: #1c2128;
+  color: rgba(232, 234, 237, 0.7);
+  border-color: var(--line);
+}
+
+/* Dark: kill leftover light surfaces (styles.css .seg-btn/#fff ghost-dark leak foam text on white). */
+html[data-rk-theme="dark"] body.fh-page .seg {
+  background: #15191e;
+  border-color: rgba(232, 234, 237, 0.18);
+}
+html[data-rk-theme="dark"] body.fh-page .seg-btn {
+  background: transparent;
+  color: rgba(232, 234, 237, 0.88);
+  box-shadow: none;
+}
+html[data-rk-theme="dark"] body.fh-page .seg-btn.active {
+  background: #2f3842;
+  color: #fff;
+}
+html[data-rk-theme="dark"] body.fh-page .fh-top .seg {
+  background: rgba(0, 0, 0, 0.28);
+  border-color: rgba(232, 244, 242, 0.28);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-top .seg-btn {
+  background: transparent;
+  color: rgba(232, 244, 242, 0.88);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-top .seg-btn.active {
+  background: rgba(142, 180, 192, 0.92);
+  color: #0b1418;
+}
+html[data-rk-theme="dark"] body.fh-page .ghost-dark {
+  background: #15191e;
+  color: var(--ink);
+  border-color: rgba(232, 234, 237, 0.22);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-filters,
+html[data-rk-theme="dark"] body.fh-page .fh-filters .fh-filter-sec,
+html[data-rk-theme="dark"] body.fh-page .fh-filters .fh-side-body {
+  background: #1c2128;
+  color: var(--ink);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-filters .ghost,
+html[data-rk-theme="dark"] body.fh-page .fh-board .ghost,
+html[data-rk-theme="dark"] body.fh-page .fh-clear,
+html[data-rk-theme="dark"] body.fh-page .fh-list-open {
+  background: #15191e;
+  color: var(--ink);
+  border-color: rgba(232, 234, 237, 0.22);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-lpop {
+  background: #1c2128;
+  color: var(--ink);
+  border-color: var(--line);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-lpop input,
+html[data-rk-theme="dark"] body.fh-page .fh-lpop select,
+html[data-rk-theme="dark"] body.fh-page .fh-lpop button {
+  background: #15191e;
+  color: var(--ink);
+  border-color: rgba(232, 234, 237, 0.2);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-time-pair input[type="time"] {
+  background: #15191e;
+  color: var(--ink);
+  border-color: rgba(232, 234, 237, 0.2);
+  color-scheme: dark;
+}
+html[data-rk-theme="dark"] body.fh-page .fh-filters select,
+html[data-rk-theme="dark"] body.fh-page .fh-filters select[multiple],
+html[data-rk-theme="dark"] body.fh-page .fh-filters input,
+html[data-rk-theme="dark"] body.fh-page .fh-filters textarea,
+html[data-rk-theme="dark"] body.fh-page .fh-filters .search-wrap input {
+  background: #15191e !important;
+  color: var(--ink) !important;
+  border-color: rgba(232, 234, 237, 0.2);
+  color-scheme: dark;
+}
+html[data-rk-theme="dark"] body.fh-page .fh-filters option {
+  background: #15191e;
+  color: var(--ink);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-panel-pos-label,
+html[data-rk-theme="dark"] body.fh-page .fh-filters label,
+html[data-rk-theme="dark"] body.fh-page .fh-filters .fh-check {
+  color: rgba(232, 234, 237, 0.82);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-fields,
+html[data-rk-theme="dark"] body.fh-page .fh-fields-head {
+  background: transparent;
+  color: rgba(232, 234, 237, 0.85);
+  border-color: var(--line);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-week-col,
+html[data-rk-theme="dark"] body.fh-page .fh-week-vdual-cell,
+html[data-rk-theme="dark"] body.fh-page .fh-week-rows-cell,
+html[data-rk-theme="dark"] body.fh-page .fh-month-cell,
+html[data-rk-theme="dark"] body.fh-page .fh-vessel-block,
+html[data-rk-theme="dark"] body.fh-page .fh-vessels-week-mode .fh-vessel-block,
+html[data-rk-theme="dark"] body.fh-page .fh-card,
+html[data-rk-theme="dark"] body.fh-page .fh-leg-card,
+html[data-rk-theme="dark"] body.fh-page .fh-stop-pop,
+html[data-rk-theme="dark"] body.fh-page .fh-icon-btn {
+  background: var(--fh-row);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-week-sub-h,
+html[data-rk-theme="dark"] body.fh-page .fh-vessel-dual-h,
+html[data-rk-theme="dark"] body.fh-page .fh-week-col h3,
+html[data-rk-theme="dark"] body.fh-page .fh-month-daynum {
+  color: var(--sea-mid);
+}
+/* Week h/v sticky labels + day heads (were light #eef3f2 / #f8faf9). */
+html[data-rk-theme="dark"] body.fh-page .fh-week-rows-lab,
+html[data-rk-theme="dark"] body.fh-page .fh-week-rows-h,
+html[data-rk-theme="dark"] body.fh-page .fh-week-vdual-lab,
+html[data-rk-theme="dark"] body.fh-page .fh-week-vdual-h,
+html[data-rk-theme="dark"] body.fh-page .fh-week-rows > .fh-week-rows-lab:first-child,
+html[data-rk-theme="dark"] body.fh-page .fh-week-vdual > .fh-week-vdual-lab:first-child,
+html[data-rk-theme="dark"] body.fh-page .fh-month-head {
+  background: #252b33;
+  color: var(--ink);
+  border-color: var(--line);
+  box-shadow: none;
+}
+html[data-rk-theme="dark"] body.fh-page .fh-month-leg,
+html[data-rk-theme="dark"] body.fh-page .fh-week-item,
+html[data-rk-theme="dark"] body.fh-page .fh-leg-row,
+html[data-rk-theme="dark"] body.fh-page .fh-leg-when-row,
+html[data-rk-theme="dark"] body.fh-page .fh-leg-line2,
+html[data-rk-theme="dark"] body.fh-page .fh-week-dests {
+  color: var(--ink);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-week-dests {
+  color: rgba(232, 234, 237, 0.62);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-month-cell:hover {
+  background: rgba(142, 180, 192, 0.12);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-vessel-table,
+html[data-rk-theme="dark"] body.fh-page .fh-vessel-table th,
+html[data-rk-theme="dark"] body.fh-page .fh-vessel-table td {
+  background: var(--fh-row);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-vessel-table th {
+  background: #252b33;
+}
+html[data-rk-theme="dark"] body.fh-page .fh-top input[type="date"],
+html[data-rk-theme="dark"] body.fh-page .fh-top input[type="search"],
+html[data-rk-theme="dark"] body.fh-page .fh-fetch-range input[type="date"] {
+  color: var(--foam) !important;
+  background: rgba(0, 0, 0, 0.28);
+  border-color: rgba(232, 244, 242, 0.35);
+  color-scheme: dark;
+}
+html[data-rk-theme="dark"] body.fh-page .fh-trip-bar,
+html[data-rk-theme="dark"] body.fh-page .fh-trip-bar-slot,
+html[data-rk-theme="dark"] body.fh-page .fh-foot .ghost {
+  background: #1c2128;
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-rk-theme="dark"] body.fh-page .rk-theme-seg,
+html[data-rk-theme="dark"] body.fh-page #fh-theme .seg,
+html[data-rk-theme="dark"] body.fh-page #fh-theme button {
+  background: #15191e;
+  color: rgba(232, 234, 237, 0.85);
+  border-color: rgba(232, 234, 237, 0.18);
+}
+html[data-rk-theme="dark"] body.fh-page #fh-theme button[aria-pressed="true"],
+html[data-rk-theme="dark"] body.fh-page #fh-theme .seg-btn.active {
+  background: #2f3842;
+  color: #fff;
 }
