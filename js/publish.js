@@ -5,7 +5,7 @@
  */
 import { apiUrl } from './api.js';
 
-const LABELS = { site: 'Site (docs → GitHub Pages)', manager: 'Manager (Python app)' };
+const LABELS = { site: 'Site (docs → GitHub Pages)', manager: 'Manager (private Python app)' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 async function getStatus() {
@@ -29,6 +29,9 @@ function css() {
     .pub-repo input{width:100%;box-sizing:border-box;font:inherit;padding:.25rem .4rem;margin:.2rem 0 .4rem}
     .pub-repo .pub-res{font-size:.85rem;white-space:pre-wrap}
     .pub-repo .pub-res.err,.pub-clean .pub-res.err{color:#8b1e1e}
+    .pub-repo.site{background:#f8fbfb}
+    .pub-note{margin:.25rem 0 0;color:#43565b;font-size:.82rem}
+    .pub-manager{margin-top:.3rem}
     .pub-clean{border-top:1px solid #dde6e4;padding:.5rem 0}
     .pub-clean summary{cursor:pointer;font-weight:700}
     .pub-clean-row{display:grid;grid-template-columns:1fr auto;gap:.1rem .5rem;align-items:center;padding:.4rem 0;border-bottom:1px dashed #e3ebe9}
@@ -48,12 +51,18 @@ function repoHtml(name, p) {
   const status = (p.status && p.status.label) || '';
   const unpushed = p.unpushed_count ? `${p.unpushed_count} commit(s) not pushed${p.unpushed_hint ? `: ${p.unpushed_hint}` : ''}` : '';
   const block = p.ready || p.block_reason === status ? '' : p.block_reason || 'Nothing to push';
-  return `<section class="pub-repo" data-repo="${name}">
+  const action = p.action_label || (p.needs_commit ? 'Commit & push' : 'Push');
+  const branchNote =
+    name === 'site' && p.publish_mode === 'merge' && p.current_branch && p.publish_branch
+      ? `<p class="pub-note">Publish uses <code>${esc(p.publish_branch)}</code>. This will merge <code>${esc(p.current_branch)}</code> into it, then push.</p>`
+      : '';
+  return `<section class="pub-repo ${name === 'site' ? 'site' : ''}" data-repo="${name}">
     <h3>${esc(LABELS[name] || name)}</h3>
     <p class="pub-st">${esc(status)}${unpushed ? ` · ${esc(unpushed)}` : ''}</p>
+    ${branchNote}
     ${files.length ? `<details><summary>${files.length} changed file(s)</summary><ul>${files.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></details>` : ''}
     ${p.needs_commit ? `<label>Commit message <input type="text" value="${esc(p.message)}" placeholder="required" /></label>` : ''}
-    <button type="button" class="pub-go"${p.ready ? '' : ' disabled'}>${p.needs_commit ? 'Commit & push' : 'Push'}</button>
+    <button type="button" class="pub-go"${p.ready ? '' : ' disabled'}>${esc(action)}</button>
     ${block ? `<span class="pub-st"> ${esc(block)}</span>` : ''}
     <p class="pub-res" hidden></p>
   </section>`;
@@ -73,8 +82,11 @@ async function openDialog(btn) {
   if (!data) {
     dlg.innerHTML = '<h2>Publish</h2><p class="pub-st">The local server did not answer. Start it again with _serve.bat.</p><div class="pub-acts"><button type="button" data-close>Close</button></div>';
   } else {
+    const site = data.repos.site;
+    const manager = data.repos.manager;
     dlg.innerHTML = `<h2>Publish</h2><p class="pub-st">Commit and push from this computer. Only shown when the site runs locally.</p>
-      ${Object.entries(data.repos).map(([n, p]) => repoHtml(n, p)).join('')}
+      ${site ? repoHtml('site', site) : ''}
+      ${manager ? `<details class="pub-manager"><summary>Manager (private/local)</summary>${repoHtml('manager', manager)}</details>` : ''}
       <details class="pub-clean"><summary>Clean up old data</summary><div class="pub-clean-rows"><p class="pub-st">Checking…</p></div></details>
       <div class="pub-acts"><button type="button" data-refresh>Refresh</button><button type="button" data-close>Close</button></div>`;
     markButton(btn, data);
@@ -88,7 +100,7 @@ async function openDialog(btn) {
       const repo = sec.dataset.repo;
       const message = sec.querySelector('input')?.value || '';
       const n = (data.repos[repo].files || []).length;
-      const what = n ? `Commit ${n} file(s) and push` : 'Push';
+      const what = data.repos[repo].action_label || (n ? `Commit ${n} file(s) and push` : 'Push');
       if (!confirm(`${what} ${LABELS[repo] || repo}?`)) return;
       dlg.querySelectorAll('button').forEach((b) => (b.disabled = true));
       const out = sec.querySelector('.pub-res');

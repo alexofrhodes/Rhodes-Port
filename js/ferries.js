@@ -23,15 +23,18 @@ const state = {
   sortDir: 'asc',
   groupVoyages: true,
   vesselsLayout: 'stack', // stack | week
-  vesselsAutofit: true,
+  monthPane: 'calendar', // calendar | prices
   smartDisplay: true,
   boardFit: 'scroll', // scroll | shrink
+  chromeDensity: 'compact', // compact | comfortable
   agendaGroup: 'day', // day | direction
   weekLegOrder: 'out_in', // out_in | by_time
   weekSplit: 'dual', // dual | rows
   showTripPicker: false,
   nowMode: false,
   boardMode: false,
+  /** Desktop only: filters sidebar collapsed via ⚙ (default visible). */
+  filtersCollapsed: false,
   dataUpdated: '',
   /** Next Pick button goes to this slot when set ('out' | 'in'). */
   pickArm: null,
@@ -941,8 +944,7 @@ function vesselWeeksFromRows(rows) {
 
 function renderVessels(rows) {
   if (!rows.length) return '<p class="muted">No sailings.</p>';
-  const autofit = state.vesselsAutofit !== false;
-  const wrapClass = `fh-vessels-view${autofit ? ' fh-vessels-autofit' : ' fh-vessels-stretch'}`;
+  const wrapClass = 'fh-vessels-view fh-vessels-autofit';
   if (state.vesselsLayout === 'week') {
     const weeks = vesselWeeksFromRows(rows);
     if (!weeks.length) return '<p class="muted">No sailings.</p>';
@@ -991,6 +993,8 @@ function setFetchUi(running) {
   state.fetching = running;
   if (loadBtn) loadBtn.disabled = running;
   fetchBtn.textContent = running ? 'Stop' : 'Fetch';
+  const busy = document.getElementById('fh-data-busy');
+  if (busy) busy.hidden = !running;
   if (!running) {
     fetchAbort = null;
     clearFetchProgress();
@@ -1009,6 +1013,7 @@ function setView(view) {
   document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === state.view));
   applySmartDisplay();
   syncEndVisibility();
+  syncWeekScrollUi();
 }
 
 /** User-owned focus day (#fh-date). Views derive ranges; never rewrite this to Mon/1st. */
@@ -1108,6 +1113,39 @@ function applyBoardFit() {
   document.body.classList.remove('fh-board-fit-scroll', 'fh-board-fit-shrink');
   document.body.classList.add(`fh-board-fit-${fit}`);
   syncSegGroup('data-board-fit', fit);
+  syncWeekScrollUi();
+}
+
+function applyChromeDensity() {
+  const compact = state.chromeDensity !== 'comfortable';
+  state.chromeDensity = compact ? 'compact' : 'comfortable';
+  document.body.classList.toggle('fh-chrome-compact', compact);
+  document.body.classList.toggle('fh-chrome-comfortable', !compact);
+  syncSegGroup('data-chrome-density', state.chromeDensity);
+  const dataMenu = document.getElementById('fh-data-menu');
+  const jumpMenu = document.getElementById('fh-jump-menu');
+  if (!compact) {
+    dataMenu?.setAttribute('open', '');
+    jumpMenu?.removeAttribute('open');
+  } else {
+    dataMenu?.removeAttribute('open');
+  }
+  syncStickyTop();
+}
+
+/** Sync week scroll only works with Board fit: Shrink + Week (nested column scroll). */
+function syncWeekScrollUi() {
+  const wrap = document.getElementById('fh-sync-week-scroll-wrap');
+  const el = document.getElementById('fh-sync-week-scroll');
+  if (!wrap || !el) return;
+  const usable =
+    state.boardFit === 'shrink' && normalizeView(state.view) === 'week' && !isMobileFilters();
+  wrap.hidden = !usable;
+  el.disabled = !usable;
+  if (usable) el.checked = !!state.syncWeekScroll;
+  wrap.title = usable
+    ? 'Keep week day columns scrolled together'
+    : 'Needs Board fit: Shrink and Week view (desktop)';
 }
 
 function applyPickArm() {
@@ -1331,9 +1369,14 @@ async function loadPorts() {
   const groupEl = document.getElementById('fh-group');
   if (groupEl) groupEl.checked = state.groupVoyages;
   state.vesselsLayout = prefs.vessels_layout === 'week' ? 'week' : 'stack';
-  state.vesselsAutofit = prefs.vessels_autofit !== false;
+  state.monthPane = prefs.month_pane === 'prices' ? 'prices' : 'calendar';
+  state.filtersCollapsed = !!prefs.filters_collapsed;
   state.smartDisplay = prefs.smart_display !== false;
   state.boardFit = prefs.board_fit === 'shrink' ? 'shrink' : 'scroll';
+  state.chromeDensity = prefs.chrome_density === 'comfortable' ? 'comfortable' : 'compact';
+  state.syncWeekScroll = prefs.sync_week_scroll !== false;
+  const syncWeekEl = document.getElementById('fh-sync-week-scroll');
+  if (syncWeekEl) syncWeekEl.checked = state.syncWeekScroll;
   state.agendaGroup = prefs.agenda_group === 'direction' ? 'direction' : 'day';
   state.weekLegOrder = prefs.week_leg_order === 'by_time' ? 'by_time' : 'out_in';
   state.weekSplit = prefs.week_split === 'rows' ? 'rows' : 'dual';
@@ -1363,8 +1406,6 @@ async function loadPorts() {
     if (/^\d{4}-\d{2}-\d{2}$/.test(fetchToPref)) fetchToEl.value = fetchToPref;
     else if (!fetchToEl.value) fetchToEl.value = dateEndEl.value || fetchFromEl?.value || todayISO();
   }
-  const vaEl = document.getElementById('fh-vessels-autofit');
-  if (vaEl) vaEl.checked = state.vesselsAutofit;
   const sdEl = document.getElementById('fh-smart-display');
   if (sdEl) sdEl.checked = state.smartDisplay;
   syncSegGroup('data-vessels-layout', state.vesselsLayout === 'week' ? 'week' : 'stack');
@@ -1372,6 +1413,7 @@ async function loadPorts() {
   syncSegGroup('data-week-leg-order', state.weekLegOrder === 'by_time' ? 'by_time' : 'out_in');
   syncSegGroup('data-week-split', state.weekSplit === 'rows' ? 'rows' : 'dual');
   applyBoardFit();
+  applyChromeDensity();
   applyPickArm();
   applySmartDisplay();
   applySidebar(prefs.sidebar === 'right' ? 'right' : 'left');
@@ -1544,17 +1586,29 @@ async function loadDisruptions(day, { refresh = false } = {}) {
   }
 }
 
-/* Bottom line: "App 28 Nov, 14:05 · Data 06 Nov, 15:22" (rhodes-kit, same on every site). */
+/* Bottom line always shows both: "App … · Data …" (— when unknown). */
 function renderInfoBar() {
-  if (window.RK && window.RK.infoBar) {
-    window.RK.infoBar(document.getElementById('fh-info'), [['App', state.appUpdated], ['Data', state.dataUpdated]]);
-  }
+  const el = document.getElementById('fh-info');
+  if (!el) return;
+  const fmt = window.RK && window.RK.formatStamp ? window.RK.formatStamp : null;
+  const appRaw =
+    state.appUpdated ||
+    (document.lastModified ? new Date(document.lastModified) : null);
+  const dataRaw = state.dataUpdated || null;
+  const appS = appRaw && fmt ? fmt(appRaw) : appRaw ? String(appRaw) : '';
+  const dataS = dataRaw && fmt ? fmt(dataRaw) : dataRaw ? String(dataRaw) : '';
+  el.textContent = `App ${appS || '—'} · Data ${dataS || '—'}`;
+  el.hidden = false;
+  el.classList.add('rk-info');
 }
 if (window.RK && window.RK.lastModified) {
   window.RK.lastModified(['ferries.html', 'js/ferries.js', 'css/ferries.css']).then((d) => {
-    state.appUpdated = d;
+    state.appUpdated = d || (document.lastModified ? new Date(document.lastModified) : null);
     renderInfoBar();
   });
+} else {
+  state.appUpdated = document.lastModified ? new Date(document.lastModified) : null;
+  renderInfoBar();
 }
 
 /* Popups lock the page underneath (wheel / swipe over them must not scroll the board). */
@@ -1902,9 +1956,12 @@ async function savePrefs() {
     direction: 'both',
     group_voyages: state.groupVoyages,
     vessels_layout: state.vesselsLayout || 'stack',
-    vessels_autofit: state.vesselsAutofit !== false,
+    month_pane: state.monthPane === 'prices' ? 'prices' : 'calendar',
+    filters_collapsed: !!state.filtersCollapsed,
     smart_display: state.smartDisplay !== false,
     board_fit: state.boardFit === 'shrink' ? 'shrink' : 'scroll',
+    chrome_density: state.chromeDensity === 'comfortable' ? 'comfortable' : 'compact',
+    sync_week_scroll: !!state.syncWeekScroll,
     agenda_group: state.agendaGroup === 'direction' ? 'direction' : 'day',
     week_leg_order: state.weekLegOrder === 'by_time' ? 'by_time' : 'out_in',
     week_split: state.weekSplit === 'rows' ? 'rows' : 'dual',
@@ -2362,7 +2419,15 @@ function pickMeta(r, extraClass = '') {
 const ICON_ADD = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 const ICON_STOPS = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="6" cy="5" r="2.4" fill="currentColor"/><circle cx="6" cy="19" r="2.4" fill="currentColor"/><circle cx="6" cy="12" r="1.6" fill="currentColor"/><path d="M6 7.5v9M11 5h9M11 12h6M11 19h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
+/** Past calendar days cannot be added to the trip bar. */
+function isPastBoardDate(iso) {
+  const d = String(iso || '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) && d < todayISO();
+}
+
 function pickBtnHtml(key) {
+  const r = pickByKey.get(key);
+  if (r && isPastBoardDate(r.date)) return '';
   return `<button type="button" class="fh-icon-btn fh-pick-btn" data-pick-btn="${escapeAttr(key)}" aria-label="Add to trip" title="Add to trip">${ICON_ADD}</button>`;
 }
 
@@ -2512,6 +2577,10 @@ function elBindTripBar() {
 }
 
 function setTripPick(r) {
+  if (!r || isPastBoardDate(r.date)) {
+    setStatus('Trip pick is only for today or future dates');
+    return;
+  }
   const slot = resolvePickSlot(r);
   state.tripPicks[slot] = ensureClientBookUrl({ ...r, direction: slot === 'in' ? 'in' : 'out' });
   state.pickArm = !state.tripPicks.out ? 'out' : !state.tripPicks.in ? 'in' : slot === 'out' ? 'in' : 'out';
@@ -2650,6 +2719,8 @@ function voyageStopKeys(v) {
 
 function stopSelectHtml(stopKeys, title = 'Pick a stop') {
   if (!stopKeys || stopKeys.length < 2) return '';
+  const sample = pickByKey.get(stopKeys[0]?.key);
+  if (sample && isPastBoardDate(sample.date)) return '';
   const data = JSON.stringify(stopKeys.map((s) => [s.name, s.time || '', s.key, s.price && s.price !== '—' ? s.price : '']));
   return `<button type="button" class="fh-icon-btn fh-stops-btn" data-stops="${escapeAttr(data)}" data-stops-title="${escapeAttr(title)}" aria-haspopup="menu" aria-label="${escapeAttr(`${title} (${stopKeys.length})`)}" title="${escapeAttr(`${title} (${stopKeys.length})`)}">${ICON_STOPS}<span class="fh-stops-n">${stopKeys.length}</span></button>`;
 }
@@ -3093,7 +3164,22 @@ function renderWeek(rows) {
   return html;
 }
 
+function monthPaneBar() {
+  const pane = state.monthPane === 'prices' ? 'prices' : 'calendar';
+  return (
+    `<div class="fh-month-pane-bar no-print" role="group" aria-label="Month display">` +
+    `<div class="seg seg-compact">` +
+    `<button type="button" class="seg-btn${pane === 'calendar' ? ' active' : ''}" data-month-pane="calendar">Calendar</button>` +
+    `<button type="button" class="seg-btn${pane === 'prices' ? ' active' : ''}" data-month-pane="prices">Prices</button>` +
+    `</div></div>`
+  );
+}
+
 function renderMonth(rows) {
+  const pane = state.monthPane === 'prices' ? 'prices' : 'calendar';
+  if (pane === 'prices') {
+    return monthPaneBar() + monthPriceSummary(rows);
+  }
   const from = effectiveBoardRange('month').from;
   const base = new Date(from + 'T12:00:00');
   const y = base.getFullYear();
@@ -3137,37 +3223,90 @@ function renderMonth(rows) {
     if (more > 0) preview += `<div class="count">+${more}</div>`;
     cells += `<div class="fh-month-cell" data-day="${iso}"><div class="fh-month-daynum">${day}${list.length ? ` · ${list.length}` : ''}</div>${preview || '<div class="count">—</div>'}</div>`;
   }
-  return `<div class="fh-month fh-month-detail">${heads}${cells}</div>${monthPriceSummary(rows)}`;
+  return `${monthPaneBar()}<div class="fh-month fh-month-detail">${heads}${cells}</div>`;
 }
 
 function priceNumbers(p) {
   return (String(p || '').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => Number(x.replace(',', '.'))).filter((x) => x > 0);
 }
 
-/** Lowest–highest fare per route over the loaded month (from cached sailings). */
+/** Hub-facing corridor label: hub ↔ other when one end is a hub. */
+function corridorLabel(origin, dest, hubs) {
+  const o = origin || '—';
+  const d = dest || '—';
+  const set = hubKeySet(hubs);
+  if (set.has(portKey(o))) return `${o} ↔ ${d}`;
+  if (set.has(portKey(d))) return `${d} ↔ ${o}`;
+  const ao = portKey(o);
+  const bd = portKey(d);
+  return ao <= bd ? `${o} ↔ ${d}` : `${d} ↔ ${o}`;
+}
+
+/**
+ * Lowest–highest fare per undirected corridor (go+return paired).
+ * Right column: out N · return M relative to selected hub(s).
+ */
 function monthPriceSummary(rows) {
+  const hubs = hubNames();
   const by = new Map();
   for (const r of rows) {
+    const o = r.origin || '—';
+    const d = r.dest || '—';
+    const ao = portKey(o);
+    const bd = portKey(d);
+    if (!ao || !bd || ao === bd) continue;
+    const key = ao < bd ? `${ao}|${bd}` : `${bd}|${ao}`;
+    const e = by.get(key) || { min: Infinity, max: -Infinity, out: 0, ret: 0, label: '' };
+    if (!e.label) e.label = corridorLabel(o, d, hubs);
     const nums = priceNumbers(r.price);
-    if (!nums.length) continue;
-    const label = `${r.origin || '—'} → ${r.dest || '—'}`;
-    const e = by.get(label) || { min: Infinity, max: 0, n: 0 };
-    e.min = Math.min(e.min, ...nums);
-    e.max = Math.max(e.max, ...nums);
-    e.n += 1;
-    by.set(label, e);
+    if (nums.length) {
+      e.min = Math.min(e.min, ...nums);
+      e.max = Math.max(e.max, ...nums);
+    }
+    if (isLeaving(r, hubs)) e.out += 1;
+    else if (isReturning(r, hubs)) e.ret += 1;
+    else if (ao <= bd) e.out += 1;
+    else e.ret += 1;
+    by.set(key, e);
   }
-  if (!by.size) return '';
+  if (!by.size) {
+    return '<p class="muted fh-month-prices-empty">No priced corridors in this month’s cache.</p>';
+  }
   const fmt = (x) => `€${Number.isInteger(x) ? x : x.toFixed(2)}`;
-  const body = [...by.entries()]
-    .sort((a, b) => a[1].min - b[1].min)
+  const fareCell = (e) => {
+    if (!Number.isFinite(e.min) || e.max < 0) return '—';
+    return e.max > e.min ? `${fmt(e.min)}–${fmt(e.max)}` : fmt(e.min);
+  };
+  const counts = (e) => {
+    const out = e.out > 0 ? `out ${e.out}` : 'out —';
+    const ret = e.ret > 0 ? `return ${e.ret}` : 'return —';
+    return `${out} · ${ret}`;
+  };
+  const body = [...by.values()]
+    .sort((a, b) => {
+      const am = Number.isFinite(a.min) ? a.min : Infinity;
+      const bm = Number.isFinite(b.min) ? b.min : Infinity;
+      if (am !== bm) return am - bm;
+      return a.label.localeCompare(b.label, undefined, { sensitivity: 'base' });
+    })
     .map(
-      ([label, e]) =>
-        `<tr><td>${escapeHtml(label)}</td><td>${fmt(e.min)}${e.max > e.min ? `–${fmt(e.max)}` : ''}</td><td>${e.n}</td></tr>`,
+      (e) =>
+        `<tr><td>${escapeHtml(e.label)}</td><td>${fareCell(e)}</td><td class="fh-price-counts">${escapeHtml(counts(e))}</td></tr>`,
     )
     .join('');
-  const month = new Date(`${focusDate().slice(0, 7)}-01T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-  return `<details class="fh-month-prices" open><summary>Prices this month <span class="fh-prices-month">· ${escapeHtml(month)}</span> <button type="button" class="ghost-dark fh-prices-print" title="Print only this price table, on its own page">Print prices</button></summary><table class="fh-day-table"><thead><tr><th>Route</th><th>Fare range</th><th>Sailings</th></tr></thead><tbody>${body}</tbody></table></details>`;
+  const month = new Date(`${focusDate().slice(0, 7)}-01T12:00:00`).toLocaleDateString(undefined, {
+    month: 'long',
+    year: 'numeric',
+  });
+  return (
+    `<div class="fh-month-prices">` +
+    `<div class="fh-month-prices-head">` +
+    `<h3 class="fh-month-prices-title">Prices this month <span class="fh-prices-month">· ${escapeHtml(month)}</span></h3>` +
+    `<button type="button" class="ghost-dark fh-prices-print" title="Print only this price table, on its own page">Print prices</button>` +
+    `</div>` +
+    `<table class="fh-price-table"><thead><tr><th>Route</th><th>Fare range</th><th>Out / return</th></tr></thead>` +
+    `<tbody>${body}</tbody></table></div>`
+  );
 }
 
 function dayTitle(iso) {
@@ -3585,25 +3724,92 @@ loadBtn?.addEventListener('click', () => {
 });
 fetchBtn.addEventListener('click', () => runSequentialFetch());
 document.getElementById('fh-export')?.addEventListener('click', () => openExportDialog());
-/* Month view: "Print prices" prints only the fare table, on its own sheet. */
+
+/** Outside click / Esc / swipe-down for chrome ▾ menus (Cache, Jump, Data). */
+function bindDismissableMenu(menu, { panelSel = '.fh-menu-panel', allowWhen } = {}) {
+  if (!menu) return;
+  const close = () => menu.removeAttribute('open');
+  document.addEventListener('click', (ev) => {
+    if (!menu.hasAttribute('open')) return;
+    if (allowWhen && !allowWhen()) return;
+    if (menu.contains(ev.target)) return;
+    close();
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape' || !menu.hasAttribute('open')) return;
+    if (allowWhen && !allowWhen()) return;
+    close();
+  });
+  let y0 = null;
+  menu.addEventListener(
+    'touchstart',
+    (ev) => {
+      if (!menu.hasAttribute('open')) return;
+      const panel = menu.querySelector(panelSel);
+      y0 = !panel || panel.scrollTop <= 0 ? ev.touches[0].clientY : null;
+    },
+    { passive: true },
+  );
+  menu.addEventListener(
+    'touchmove',
+    (ev) => {
+      if (y0 == null || !menu.hasAttribute('open')) return;
+      if (ev.touches[0].clientY - y0 > 48) {
+        close();
+        y0 = null;
+      }
+    },
+    { passive: true },
+  );
+  menu.addEventListener('touchend', () => {
+    y0 = null;
+  });
+}
+bindDismissableMenu(document.getElementById('fh-cache-menu'));
+bindDismissableMenu(document.getElementById('fh-jump-menu'));
+bindDismissableMenu(document.getElementById('fh-data-menu'), {
+  panelSel: '.fh-data-panel',
+  allowWhen: () => state.chromeDensity === 'compact',
+});
+/* Comfortable: keep Data panel "open"; block summary toggle. */
+document.getElementById('fh-data-menu')?.addEventListener('toggle', (ev) => {
+  if (state.chromeDensity === 'comfortable' && !ev.target.open) {
+    ev.target.setAttribute('open', '');
+  }
+});
+/* Month Calendar|Prices toggle + "Print prices" (own page; installed app can't print the shell). */
 mainEl.addEventListener('click', (ev) => {
+  const paneBtn = ev.target.closest('[data-month-pane]');
+  if (paneBtn) {
+    ev.preventDefault();
+    const next = paneBtn.getAttribute('data-month-pane') === 'prices' ? 'prices' : 'calendar';
+    if (state.monthPane === next) return;
+    state.monthPane = next;
+    savePrefs();
+    render();
+    return;
+  }
   const btn = ev.target.closest('.fh-prices-print');
   if (!btn) return;
   ev.preventDefault();
-  const box = btn.closest('details');
-  if (box) box.open = true;
-  const prevTitle = document.title;
-  document.title = `Ferry prices · ${box?.querySelector('.fh-prices-month')?.textContent.replace(/^·\s*/, '') || ''}`;
-  document.body.classList.add('fh-print-prices');
-  window.addEventListener(
-    'afterprint',
-    () => {
-      document.body.classList.remove('fh-print-prices');
-      document.title = prevTitle;
-    },
-    { once: true },
-  );
-  window.print();
+  ev.stopPropagation();
+  const box = btn.closest('.fh-month-prices');
+  const month = box?.querySelector('.fh-prices-month')?.textContent.replace(/^·\s*/, '') || '';
+  const table = box?.querySelector('table')?.outerHTML || '';
+  const title = `Rhodes ferry prices · ${month}`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(title)}</title><style>
+body{font:13px/1.4 system-ui,sans-serif;margin:1rem;color:#14222a}
+h1{font:700 1.2rem Georgia,serif;margin:0 0 .2rem}p{margin:0 0 .8rem;color:#5a6d72}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #c9d6d3;padding:4px 6px;text-align:left}
+th{background:#eef3f2}.fh-price-counts{white-space:nowrap}button{font:inherit;padding:.3rem .8rem;margin:0 0 .8rem}@media print{button{display:none}}
+</style></head><body><button onclick="print()">Print</button><h1>${escapeHtml(title)}</h1>
+<p>Lowest–highest fare per corridor (go+return paired) · Schedules: Ferryhopper</p>${table}
+<script>setTimeout(function(){print()},300)<\/script></body></html>`;
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  const w = window.open(url, '_blank');
+  if (!w) location.href = url; // pop-up blocked: open it in this tab
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 });
 document.getElementById('fh-q')?.addEventListener('input', () => render());
 document.getElementById('fh-q-x')?.addEventListener('click', () => {
@@ -3635,6 +3841,7 @@ bindTimeFilter('fh-in-from', 'inFrom');
 bindTimeFilter('fh-in-to', 'inTo');
 document.getElementById('fh-sync-week-scroll')?.addEventListener('change', (e) => {
   state.syncWeekScroll = !!e.target.checked;
+  savePrefs();
 });
 
 document.getElementById('about-btn')?.addEventListener('click', () => {
@@ -3666,11 +3873,6 @@ document.querySelectorAll('[data-vessels-layout]').forEach((btn) => {
     render();
   });
 });
-document.getElementById('fh-vessels-autofit')?.addEventListener('change', (e) => {
-  state.vesselsAutofit = !!e.target.checked;
-  savePrefs();
-  render();
-});
 document.getElementById('fh-trip-tools')?.addEventListener('change', (e) => {
   state.tripTools = !!e.target.checked;
   savePrefs();
@@ -3687,6 +3889,13 @@ document.querySelectorAll('[data-board-fit]').forEach((btn) => {
     state.boardFit = btn.dataset.boardFit === 'shrink' ? 'shrink' : 'scroll';
     savePrefs();
     applyBoardFit();
+  });
+});
+document.querySelectorAll('[data-chrome-density]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.chromeDensity = btn.dataset.chromeDensity === 'comfortable' ? 'comfortable' : 'compact';
+    savePrefs();
+    applyChromeDensity();
   });
 });
 document.querySelectorAll('[data-agenda-group]').forEach((btn) => {
@@ -3804,14 +4013,20 @@ document.getElementById('fh-today')?.addEventListener('click', () => {
   if (state.fetching) return;
   goToday();
 });
-document.getElementById('fh-this-week')?.addEventListener('click', () => {
+const goWeekJump = () => {
   if (state.fetching) return;
   goThisWeek();
-});
-document.getElementById('fh-this-month')?.addEventListener('click', () => {
+  document.getElementById('fh-jump-menu')?.removeAttribute('open');
+};
+const goMonthJump = () => {
   if (state.fetching) return;
   goThisMonth();
-});
+  document.getElementById('fh-jump-menu')?.removeAttribute('open');
+};
+document.getElementById('fh-this-week')?.addEventListener('click', goWeekJump);
+document.getElementById('fh-this-month')?.addEventListener('click', goMonthJump);
+document.getElementById('fh-jump-week')?.addEventListener('click', goWeekJump);
+document.getElementById('fh-jump-month')?.addEventListener('click', goMonthJump);
 document.getElementById('loc-add')?.addEventListener('click', addLocalSailing);
 document.getElementById('loc-new')?.addEventListener('click', () => clearLocForm());
 document.getElementById('fh-local-open')?.addEventListener('click', () => {
@@ -3842,9 +4057,14 @@ companiesEl?.addEventListener('change', () => {
 const filtersEl = document.getElementById('fh-filters');
 const filtersScrim = document.getElementById('fh-filters-scrim');
 const filtersToggle = document.getElementById('fh-filters-toggle');
+const filtersMq = window.matchMedia('(max-width: 899px)');
 
 // Tabs must not reflow the board (no fh-filters-collapsed width crush).
 document.body.classList.remove('fh-filters-collapsed');
+
+function isMobileFilters() {
+  return filtersMq.matches;
+}
 
 function setDrawerTab(tab) {
   const next = tab === 'display' ? 'display' : 'filters';
@@ -3864,12 +4084,26 @@ function setDrawerTab(tab) {
   }
 }
 
-function setFiltersOpen(open) {
-  document.body.classList.toggle('fh-filters-open', !!open);
+/** Mobile: drawer open. Desktop: sidebar visible (!fh-side-hidden). */
+function filtersAreOpen() {
+  if (isMobileFilters()) return document.body.classList.contains('fh-filters-open');
+  return !document.body.classList.contains('fh-side-hidden');
+}
+
+function setFiltersOpen(open, { persist = true } = {}) {
+  if (isMobileFilters()) {
+    document.body.classList.toggle('fh-filters-open', !!open);
+    document.body.classList.remove('fh-side-hidden');
+    if (filtersScrim) filtersScrim.setAttribute('aria-hidden', open ? 'false' : 'true');
+  } else {
+    document.body.classList.toggle('fh-side-hidden', !open);
+    document.body.classList.remove('fh-filters-open');
+    if (filtersScrim) filtersScrim.setAttribute('aria-hidden', 'true');
+    state.filtersCollapsed = !open;
+    if (persist) savePrefs();
+  }
   filtersToggle?.setAttribute('aria-expanded', open ? 'true' : 'false');
-  if (filtersScrim) filtersScrim.setAttribute('aria-hidden', open ? 'false' : 'true');
   if (open) {
-    // Re-sync tab→panel so Filters is never blank after a stale localStorage state.
     let tab = 'filters';
     try {
       tab = localStorage.getItem('fh_drawer_tab') === 'display' ? 'display' : 'filters';
@@ -3877,7 +4111,6 @@ function setFiltersOpen(open) {
       /* ignore */
     }
     setDrawerTab(tab);
-    filtersToggle?.focus?.();
   }
 }
 
@@ -3885,15 +4118,34 @@ function closeFiltersDrawer() {
   setFiltersOpen(false);
 }
 
-/* ⚙ opens the Display / Filters drawer on every screen size. */
+function syncFiltersChrome() {
+  // Crossing the breakpoint: desktop restores prefs (default open); mobile drawer defaults closed.
+  if (isMobileFilters()) {
+    document.body.classList.remove('fh-side-hidden');
+    if (!document.body.classList.contains('fh-filters-open')) {
+      filtersToggle?.setAttribute('aria-expanded', 'false');
+      if (filtersScrim) filtersScrim.setAttribute('aria-hidden', 'true');
+    }
+  } else {
+    document.body.classList.remove('fh-filters-open');
+    if (filtersScrim) filtersScrim.setAttribute('aria-hidden', 'true');
+    setFiltersOpen(!state.filtersCollapsed, { persist: false });
+  }
+}
+
+/* ⚙: mobile drawer; desktop collapse/expand sidebar. */
 filtersToggle?.addEventListener('click', () => {
-  setFiltersOpen(!document.body.classList.contains('fh-filters-open'));
+  setFiltersOpen(!filtersAreOpen());
 });
 filtersScrim?.addEventListener('click', closeFiltersDrawer);
 document.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape' && document.body.classList.contains('fh-filters-open')) {
+  if (ev.key === 'Escape' && isMobileFilters() && document.body.classList.contains('fh-filters-open')) {
     closeFiltersDrawer();
   }
+});
+filtersMq.addEventListener?.('change', () => {
+  syncFiltersChrome();
+  syncWeekScrollUi();
 });
 document.querySelectorAll('.fh-side-tab').forEach((btn) => {
   btn.addEventListener('click', () => setDrawerTab(btn.dataset.tab));
@@ -3903,8 +4155,8 @@ try {
 } catch {
   setDrawerTab('filters');
 }
-// Default landing tab is Filters (not Display).
 if (!localStorage.getItem('fh_drawer_tab')) setDrawerTab('filters');
+syncFiltersChrome();
 
 function enableDragScroll(el, { axes = 'x' } = {}) {
   if (!el || el.dataset.dragScrollBound === '1') return;
@@ -3989,7 +4241,7 @@ function enableDragScroll(el, { axes = 'x' } = {}) {
 
 function enableBoardDragScroll() {
   // Single scroller: nested binds + stopPropagation blocked day/agenda pan.
-  enableDragScroll(document.querySelector('.fh-view-strip'), { axes: 'x' });
+  enableDragScroll(document.querySelector('.fh-strip-primary'), { axes: 'x' });
   const board = document.querySelector('.fh-board');
   if (board) enableDragScroll(board, { axes: 'xy' });
 }
@@ -4031,6 +4283,15 @@ function syncStickyTop() {
       '--fh-week-head-h',
       `${Math.ceil(weekHead.getBoundingClientRect().height)}px`,
     );
+  }
+  const monthPane = mainEl?.querySelector('.fh-month-pane-bar');
+  if (monthPane) {
+    document.documentElement.style.setProperty(
+      '--fh-month-pane-h',
+      `${Math.ceil(monthPane.getBoundingClientRect().height)}px`,
+    );
+  } else {
+    document.documentElement.style.removeProperty('--fh-month-pane-h');
   }
 }
 
@@ -4078,12 +4339,97 @@ function goNow() {
 
 /* ---------- Board mode: big text, auto-scroll, for a tablet or TV ---------- */
 let boardScrollTimer = 0;
+let boardPauseTimer = 0;
+let boardPauseLeft = 0;
+let boardScrollStep = 1;
+const BOARD_PAUSE_SEC = 10;
+
+function clearBoardResumeUi() {
+  clearInterval(boardPauseTimer);
+  boardPauseTimer = 0;
+  boardPauseLeft = 0;
+  document.querySelector('.fh-board-resume')?.remove();
+}
+
+function showBoardResumeCountdown(sec) {
+  let el = document.querySelector('.fh-board-resume');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'fh-board-resume';
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  el.textContent = `Auto-scroll in ${sec}s`;
+}
+
+function startBoardAutoScroll() {
+  clearInterval(boardScrollTimer);
+  clearBoardResumeUi();
+  if (!state.boardMode) return;
+  boardScrollTimer = setInterval(() => {
+    const el = document.querySelector('.fh-board');
+    if (!el) return;
+    const max = el.scrollHeight - el.clientHeight;
+    if (max <= 0) return;
+    el.scrollTop += boardScrollStep;
+    if (el.scrollTop >= max - 1) boardScrollStep = -8;
+    else if (el.scrollTop <= 0) boardScrollStep = 1;
+  }, 60);
+}
+
+/** User scrolled/dragged the board → pause auto-scroll, countdown to resume. */
+function pauseBoardAutoScroll(sec = BOARD_PAUSE_SEC) {
+  if (!state.boardMode) return;
+  clearInterval(boardScrollTimer);
+  boardScrollTimer = 0;
+  clearInterval(boardPauseTimer);
+  boardPauseLeft = sec;
+  showBoardResumeCountdown(boardPauseLeft);
+  boardPauseTimer = setInterval(() => {
+    boardPauseLeft -= 1;
+    if (boardPauseLeft <= 0) {
+      startBoardAutoScroll();
+      return;
+    }
+    showBoardResumeCountdown(boardPauseLeft);
+  }, 1000);
+}
+
+function bindBoardScrollPause() {
+  if (document.documentElement.dataset.boardPauseBound === '1') return;
+  document.documentElement.dataset.boardPauseBound = '1';
+  const onUser = () => pauseBoardAutoScroll(BOARD_PAUSE_SEC);
+  document.addEventListener(
+    'wheel',
+    (ev) => {
+      if (!state.boardMode) return;
+      if (ev.target.closest?.('.fh-board')) onUser();
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    'touchmove',
+    (ev) => {
+      if (!state.boardMode) return;
+      if (ev.target.closest?.('.fh-board')) onUser();
+    },
+    { passive: true },
+  );
+  document.addEventListener('pointerdown', (ev) => {
+    if (!state.boardMode) return;
+    if (ev.target.closest?.('.fh-board') && !ev.target.closest?.('.fh-board-exit, .fh-board-resume')) {
+      onUser();
+    }
+  });
+}
+
 function setBoardMode(on) {
   state.boardMode = !!on;
   document.body.classList.toggle('fh-board-mode', state.boardMode);
   document.getElementById('fh-board-mode')?.setAttribute('aria-pressed', String(state.boardMode));
   clearInterval(boardScrollTimer);
-  setFiltersOpen(false);
+  boardScrollTimer = 0;
+  clearBoardResumeUi();
   if (!state.boardMode) {
     document.querySelector('.fh-board-exit')?.remove();
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
@@ -4101,21 +4447,14 @@ function setBoardMode(on) {
     exit.addEventListener('click', () => setBoardMode(false));
     document.body.appendChild(exit);
   }
-  let step = 1;
-  boardScrollTimer = setInterval(() => {
-    const el = document.querySelector('.fh-board');
-    if (!el) return;
-    const max = el.scrollHeight - el.clientHeight;
-    if (max <= 0) return;
-    el.scrollTop += step;
-    if (el.scrollTop >= max - 1) step = -8;
-    else if (el.scrollTop <= 0) step = 1;
-  }, 60);
+  boardScrollStep = 1;
+  startBoardAutoScroll();
   document.documentElement.requestFullscreen?.().catch(() => {});
 }
 
 function initExtras() {
   startLiveToday();
+  bindBoardScrollPause();
   document.getElementById('fh-board-mode')?.addEventListener('click', () => setBoardMode(!state.boardMode));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && state.boardMode) setBoardMode(false);
@@ -4153,6 +4492,7 @@ async function init() {
   const manager = await probeManagerApi();
   applyStaticUi(!manager);
   applyBoardFit();
+  applyChromeDensity();
   enableBoardDragScroll();
   if (!dateEl.value) dateEl.value = todayISO();
   ensureFetchDatesDefaulted();
@@ -4190,6 +4530,7 @@ async function init() {
     } catch {
       setDrawerTab('filters');
     }
+    syncFiltersChrome();
     syncStickyTop();
   }
 }

@@ -1,0 +1,189 @@
+{
+  "date": "2026-11-29",
+  "country": "GR",
+  "retrieved_at": "2026-11-29T11:40:13Z",
+  "data": {
+    "disruptions": [
+      {
+        "type": "Time change",
+        "title": "BLUE STAR FERRIES - Trip schedule modifications for ferries BLUE STAR NAXOS and NISSOS SAMOS",
+        "content": "<p>Blue Star Ferries has modified the following trips for BLUE STAR NAXOS and NISSOS SAMOS:</p><p><strong>Saturday, 28 November 2026</strong></p><ul><li><p>NISSOS SAMOS: the Chios - Piraeus trip will depart at 22:00 instead of Sunday, 29 November 2026 at 22:00, and arrive at 06:00 on Sunday, 29 November instead of Monday, 30 November.</p></li></ul><p><strong>Sunday, 29 November 2026</strong></p><ul><li><p>BLUE STAR NAXOS, Piraeus - Santorini: departure from Piraeus at 06:45 instead of 07:25, calling at Paros from 11:30 to 11:50, Naxos from 12:40 to 13:00 and Ios from 14:20 to 14:34, with arrival in Santorini at 15:50.</p></li><li><p>BLUE STAR NAXOS, Ios - Piraeus: departure from Ios at 14:35 instead of 15:10, calling at Santorini from 15:50 to 16:10, Naxos from 18:30 to 18:50 and Paros from 19:40 to 20:00, with arrival in Piraeus at 00:20.</p></li></ul><p><strong>Monday, 30 November 2026</strong></p><ul><li><p>BLUE STAR NAXOS, Piraeus - Santorini: departure from Piraeus at 06:45 instead of 07:25, calling at Paros from 11:30 to 11:50 and Naxos from 12:40 to 13:00, with arrival in Santorini at 15:25.</p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": "2026-11-28T08:47:08+00:00"
+      },
+      {
+        "type": "Weather disruption",
+        "title": "HELLENIC SEAWAYS - Trip cancellation for ferry AERO HIGHSPEED 3 due to adverse weather",
+        "content": "<p><strong>Sunday, 29 November 2026</strong>: due to adverse weather conditions in the Saronic Gulf, the Hellenic Seaways trip from Piraeus at 12:30 to Aegina - Agistri and return, operated by ferry AERO HIGHSPEED 3, has been cancelled.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "WEATHER",
+        "updatedAt": null
+      },
+      {
+        "type": "Weather disruption",
+        "title": "BLUE STAR FERRIES - Trip suspensions for ferry NISSOS RODOS due to adverse weather",
+        "content": "<p>Due to adverse weather conditions, the following trips operated by Blue Star Ferries with ferry NISSOS RODOS will be suspended:</p><ul><li><p><strong>Sunday, 29 November 2026:</strong> Piraeus - Kos - Rhodes, departing from Piraeus at 18:00.</p></li><li><p><strong>Monday, 30 November 2026:</strong> Rhodes - Kos - Piraeus, departing from Rhodes at 17:00.</p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "WEATHER",
+        "updatedAt": null
+      },
+      {
+        "type": "Trip Cancellation",
+        "title": "BLUE STAR FERRIES - Trip schedule modification for ferry BLUE STAR MYCONOS due to adverse weather",
+        "content": "<p><strong>28 November 2026</strong>: the BLUE STAR MYCONOS trip operated by Blue Star Ferries from Thessaloniki to Piraeus at 21:30 has been delayed due to adverse weather. The ferry will remain at Thessaloniki port and will depart when weather conditions permit, but no earlier than <strong>1 December 2026</strong>.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TRIP_CANCELLATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Notification",
+        "title": "TRITON FERRIES - Trip cancellations and modifications for ferry IONIS due to adverse weather",
+        "content": "<p>Due to adverse weather conditions, trips operated by Triton Ferries with ferry IONIS on <strong>Sunday, 29 November 2026</strong> have been modified or cancelled.</p><p><strong>Modified</strong></p><ul><li><p>Lavrio - Kea will depart at 09:00.</p></li><li><p>Kea - Lavrio will depart at 13:00 instead of 15:00.</p></li></ul><p><strong>Cancelled</strong></p><ul><li><p>Lavrio - Kea at 17:00.</p></li><li><p>Kea - Lavrio at 18:30.</p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "COMMUNICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Trip Cancellation",
+        "title": "MAGIC SEA FERRIES - Trip suspensions in the Saronic Islands due to adverse weather",
+        "content": "<p>Due to adverse weather conditions, Magic Sea Ferries trips serving the Saronic Islands will be suspended on the following dates:</p><ul><li><p><strong>Sunday, 29 November 2026</strong></p></li><li><p><strong>Monday, 30 November 2026</strong></p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TRIP_CANCELLATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "TURYOL - Trip schedule modification for Ayvalik - Lesvos",
+        "content": "<p><strong>29 November 2026</strong>: The Turyol trip from Ayvalik to Lesvos will depart at 09:00 instead of 12:00 and arrive at 10:15 instead of 13:15.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "PORFYROUSA - Trip schedule modification for Kythira - Neapoli",
+        "content": "<p><strong>29 November 2026</strong>: The PORFYROUSA trip from Kythira to Neapoli will depart at 11:30 instead of 14:00 and arrive at 12:45 instead of 15:15.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Weather disruption",
+        "title": "HELLENIC SEAWAYS - Trip suspensions on multiple routes due to adverse weather",
+        "content": "<p>Due to adverse weather conditions in the Saronic Gulf, the following trips operated by Hellenic Seaways will be suspended:</p><p><strong>Sunday, 29 November 2026</strong></p><ul><li><p>Piraeus - Poros - Hydra - Spetses and return at 10:00</p></li><li><p>Piraeus - Aegina and return at 14:40</p></li><li><p>Piraeus - Aegina - Agistri and return at 16:30</p></li><li><p>Piraeus - Poros - Hydra - Ermioni - Spetses - Porto Heli at 17:00</p></li></ul><p><strong>Monday, 30 November 2026</strong></p><ul><li><p>Porto Heli - Spetses - Ermioni - Hydra - Poros - Piraeus at 06:00</p></li><li><p>Piraeus - Aegina and return at 06:30</p></li><li><p>Piraeus - Aegina - Agistri and return at 08:30</p></li><li><p>Piraeus - Poros - Hydra - Spetses and return at 09:00</p></li><li><p>Piraeus - Aegina and return at 10:40</p></li><li><p>Piraeus - Aegina - Agistri and return at 11:30</p></li><li><p>Piraeus - Aegina - Agistri and return at 12:30</p></li><li><p>Piraeus - Aegina and return at 14:40</p></li><li><p>Piraeus - Aegina - Agistri and return at 16:30</p></li><li><p>Piraeus - Poros - Hydra - Ermioni - Spetses - Porto Heli at 17:00</p></li></ul><p><strong>Tuesday, 1 December 2026</strong></p><ul><li><p>Porto Heli - Spetses - Ermioni - Hydra - Poros - Piraeus at 06:00</p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "WEATHER",
+        "updatedAt": null
+      },
+      {
+        "type": "Notification",
+        "title": "EVIA STAR – SCHEDULE MODIFICATIONS & CANCELLATIONS",
+        "content": "<p>Please be advised of the following schedule changes for the ferry vessel <strong>EVIA STAR</strong>:</p><p><strong>Sunday, 29 November 2026</strong></p><ul><li><p><strong>Cancelled:</strong> Marmari – Rafina at 08:00 and Rafina – Marmari at 10:00.</p></li><li><p><strong>Additional sailings:</strong> Marmari – Rafina at 15:00 and Rafina – Marmari at 16:15.</p></li><li><p><strong>Cancelled:</strong> Marmari – Rafina at 17:00 and Rafina – Marmari at 18:15.</p></li></ul><p><strong>Thursday, 3 December 2026</strong></p><ul><li><p><strong>Modified departure:</strong> The Rafina – Marmari sailing will depart at <strong>12:00 instead of 08:30</strong>.</p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "COMMUNICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Notification",
+        "title": "BLUE STAR FERRIES - Date modifications on multiple routes due to adverse weather",
+        "content": "<p>Due to adverse weather conditions, four trips operated by Blue Star Ferries have been rescheduled from <strong>Sunday, 29 November 2026</strong> to <strong>Saturday, 28 November 2026</strong>:</p><ul><li><p><strong>NISSOS SAMOS</strong> will depart from Mytilene at 18:00 for Chios 21:00-22:00 and Piraeus 06:00.</p></li><li><p><strong>DIAGORAS</strong> will depart from Piraeus at 20:00 for Chios 05:00-05:45 and Mytilene 08:45.</p></li><li><p><strong>SUPERFAST XI</strong> will depart from Rhodes at 17:00 for Kos 20:00-20:30, Kalymnos 21:15-21:35, Leros 22:30-23:00, Patmos 23:55-00:15, Syros 04:10-04:30 and Piraeus 08:25.</p></li><li><p><strong>BLUE STAR CHIOS</strong> will depart from Rhodes at 21:30 for Halki 23:20-23:55, Diafani 01:10-01:25, Karpathos 02:15-02:50, Kasos 04:05-04:20, Sitia 06:30-06:50, Heraklion 09:20-10:00, Anafi 13:05-13:20, Santorini 14:40-15:10 and Piraeus 21:10.</p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "COMMUNICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Notification",
+        "title": "URGENT TRAVEL UPDATE – BLUE STAR CHIOS SCHEDULE MODIFICATION ",
+        "content": "<p>Due to expected adverse weather conditions, the schedule of <strong>BLUE STAR CHIOS</strong> on Sunday, 29 November 2026, has been modified as follows:</p><p><br></p><p>🔹 <strong>New departure from Rhodes:</strong> Saturday, 28 November at <strong>21:30</strong>, instead of Sunday, 29 November at 09:00.</p><p>🔹 <strong>Intermediate stops:</strong> Chalki, Diafani (Karpathos), Karpathos, Kasos, Sitia, Heraklion, Anafi and Santorini.</p><p>🔹 <strong>Arrival at Piraeus:</strong> Sunday, 29 November at <strong>21:10</strong>.</p><p><br></p><p>Passengers are kindly advised to take note of the revised departure time and adjust their arrival at the port accordingly.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "COMMUNICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Weather disruption",
+        "title": "SPORADES STAR – Cancellation of Scheduled Service",
+        "content": "<p>Due to adverse weather conditions, the scheduled service of SPORADES STAR on 29/11 has been cancelled.</p><p><br></p><p><br></p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "WEATHER",
+        "updatedAt": null
+      },
+      {
+        "type": "Notification",
+        "title": "AQUA BLUE – Rescheduled Departures from Kavala and Lemnos to Lavrio",
+        "content": "<p>Due to adverse weather conditions, the scheduled AQUA BLUE service from Kavala to Lemnos, Agios Efstratios and Lavrio has been rescheduled to Saturday 28/11.</p><p><br></p><p>The revised schedule is as follows:</p><ul><li><p>Departure from Kavala: 12:00</p></li><li><p>Arrival at Lemnos: 16:10 / Departure: 16:40</p></li><li><p>Arrival at Agios Efstratios: 17:50 / Departure: 18:00</p></li><li><p>Arrival at Lavrio: 01:15 (29/11)</p></li></ul><p>Passengers travelling from Lemnos to Agios Efstratios and Lavrio will also depart on 28/11 at 16:40 instead of the originally scheduled date of 29/11.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "COMMUNICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "AQUA JEWEL – Revised Departure from Gythio to Kythira",
+        "content": "<p>Due to adverse weather conditions, the scheduled departure of AQUA JEWEL from Gythio to Kythira on 29/11 has been rescheduled.</p><p><br></p><p><br></p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Notification",
+        "title": "FAST FERRIES - Date modification for ferry DIONYSIOS SOLOMOS due to adverse weather",
+        "content": "<p><strong>Saturday, 28 November 2026</strong>: due to forecast adverse weather and high waves, the DIONYSIOS SOLOMOS trip originally scheduled from Thira at 09:00 on <strong>Sunday, 29 November 2026</strong> will instead depart from Thira at 21:00. The ferry will call at Ios (22:15-22:30), Sikinos (23:00-23:10), Folegandros (23:50-00:05 the next day), Kimolos (01:15-01:30), Sifnos (02:20-02:35) and Serifos (03:15-03:30), arriving in Piraeus at 07:40.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "COMMUNICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Ship change",
+        "title": "BLUE STAR FERRIES - Vessel change for Piraeus - Serifos - Santorini - Heraklion",
+        "content": "<p>From <strong>13 November</strong> to <strong>12 December</strong>, BLUE STAR 1 is scheduled to operate the Piraeus - Serifos - Santorini - Heraklion route, replacing ARIADNE due to operational reasons.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "VESSEL_CHANGE",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "SEAJETS - Trip schedule modification for ferry SUPER STAR",
+        "content": "<p>Between <strong>12 November 2026</strong> and <strong>15 January 2027</strong>, Saturday trips operated by Seajets with ferry SUPER STAR from Rafina to Andros - Tinos - Mykonos will depart at 14:30. </p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      }
+    ]
+  }
+}

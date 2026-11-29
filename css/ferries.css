@@ -388,21 +388,22 @@ body.fh-is-dragging {
 }
 
 .fh-stop-pop {
-  position: absolute; z-index: 3000; min-width: 200px; max-width: min(320px, calc(100vw - 16px));
-  max-height: min(60vh, 420px); overflow: auto; padding: 4px;
-  background: #fff; color: #111; border: 1px solid rgba(0, 0, 0, 0.14); border-radius: 10px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2); font-size: 13px;
+  position: absolute; z-index: 3000; min-width: 168px; max-width: min(280px, calc(100vw - 16px));
+  max-height: min(50vh, 320px); overflow: auto; padding: 2px;
+  background: #fff; color: #111; border: 1px solid rgba(0, 0, 0, 0.14); border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18); font-size: 12px;
 }
 .fh-stop-pop[hidden] { display: none; }
-.fh-stop-pop-h { padding: 6px 10px 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; }
+.fh-stop-pop-h { padding: 4px 8px 2px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #64748b; }
 .fh-stop-pop button {
-  display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 8px 10px;
-  border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  display: grid; grid-template-columns: 1fr auto 3.5em; align-items: baseline; gap: 6px;
+  width: 100%; padding: 5px 8px;
+  border: 0; border-radius: 5px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
 .fh-stop-pop button:hover, .fh-stop-pop button:focus-visible { background: rgba(15, 118, 110, 0.1); outline: none; }
-.fh-stop-pop button { display: grid; grid-template-columns: 1fr auto 4.5em; align-items: baseline; }
-.fh-stop-pop-t { font-variant-numeric: tabular-nums; color: #0f766e; font-weight: 700; }
-.fh-stop-pop-p { font-variant-numeric: tabular-nums; text-align: right; color: #334155; }
+.fh-stop-pop-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fh-stop-pop-t { font-variant-numeric: tabular-nums; color: #0f766e; font-weight: 700; font-size: 0.95em; }
+.fh-stop-pop-p { font-variant-numeric: tabular-nums; text-align: right; color: #334155; font-size: 0.95em; }
 
 .fh-pick-td {
   width: 1%;
@@ -637,10 +638,23 @@ body.fh-is-dragging {
 .fh-menu > summary {
   list-style: none;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 .fh-menu > summary::-webkit-details-marker {
   display: none;
+}
+
+.fh-menu-chev {
+  font-size: 0.75em;
+  opacity: 0.85;
+  transition: transform 0.15s ease;
+}
+
+.fh-menu[open] > summary .fh-menu-chev {
+  transform: rotate(-180deg);
 }
 
 .fh-menu-panel {
@@ -1657,8 +1671,115 @@ body.fh-static #fh-skip,
 body.fh-static label:has(#fh-skip),
 body.fh-static #fh-cache-menu,
 body.fh-static #fh-local-open,
+body.fh-static .fh-data-menu,
 body.fh-static .fh-strip-d {
   display: none !important;
+}
+
+/* ---------- Chrome density: Compact (default) vs Comfortable ---------- */
+body.fh-chrome-compact .fh-quick-inline {
+  display: none !important;
+}
+body.fh-chrome-comfortable .fh-jump-menu {
+  display: none !important;
+}
+body.fh-chrome-comfortable .fh-data-summary {
+  display: none !important;
+}
+body.fh-chrome-comfortable .fh-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "primary"
+    "data"
+    "search";
+  gap: 0.15rem;
+}
+body.fh-chrome-comfortable .fh-strip-primary {
+  grid-area: primary;
+  flex-wrap: wrap;
+}
+body.fh-chrome-comfortable .fh-strip-search {
+  display: contents;
+}
+body.fh-chrome-comfortable .fh-strip-search .search-wrap {
+  grid-area: search;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+body.fh-chrome-comfortable .fh-data-menu {
+  display: contents;
+}
+body.fh-chrome-comfortable .fh-data-panel {
+  grid-area: data;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.3rem;
+  position: static;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+body.fh-chrome-compact .fh-ctrl-tag,
+body.fh-chrome-compact .fh-tag-data {
+  display: none;
+}
+body.fh-chrome-comfortable .fh-tag-data {
+  display: inline;
+}
+body.fh-chrome-compact .fh-strip-search {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+body.fh-chrome-compact .fh-data-menu {
+  flex: 0 0 auto;
+  position: relative;
+}
+body.fh-chrome-compact .fh-data-panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  left: auto;
+  min-width: min(92vw, 22rem);
+  display: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  padding: 0.45rem;
+  background: #0a3d4a;
+  border: 1px solid rgba(232, 244, 242, 0.35);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+body.fh-chrome-compact .fh-data-menu[open] > .fh-data-panel {
+  display: flex;
+}
+body.fh-chrome-compact .fh-data-panel .fh-fetch-range,
+body.fh-chrome-compact .fh-data-panel .fh-check {
+  color: var(--foam, #e8f4f2);
+}
+body.fh-chrome-compact .fh-data-panel .ghost {
+  color: var(--foam, #e8f4f2);
+  border-color: rgba(232, 244, 242, 0.35);
+}
+.fh-data-busy {
+  color: #f0c674;
+  font-size: 0.7rem;
+  margin-left: 0.15rem;
+}
+@media (min-width: 1200px) {
+  body.fh-chrome-compact .fh-strip-primary {
+    flex-wrap: nowrap;
+  }
 }
 
 .fh-week-col {
@@ -2231,27 +2352,16 @@ body.fh-static .fh-strip-d {
   .fh-month-head {
     display: block !important;
   }
-  /* Month prices: own sheet after the calendar; "Print prices" prints it alone */
+  /* Month prices pane; "Print prices" opens a standalone page */
   .fh-month-prices {
-    break-before: page;
-    page-break-before: always;
     font-size: 10pt;
   }
-  .fh-month-prices summary {
-    list-style: none;
-    font: 700 13pt Georgia, serif;
-    margin: 0 0 0.4rem;
-  }
-  .fh-month-prices summary::-webkit-details-marker {
-    display: none;
+  .fh-month-pane-bar {
+    display: none !important;
   }
   body.fh-print-prices .fh-main > :not(.fh-month-prices),
   body.fh-print-prices .fh-top {
     display: none !important;
-  }
-  body.fh-print-prices .fh-month-prices {
-    break-before: auto;
-    page-break-before: auto;
   }
   /* Vessels week: new sheet per vessel; allow grid to paginate */
   .fh-vessels-week-mode {
@@ -2519,7 +2629,7 @@ body.fh-static .fh-strip-d {
   text-align: center;
   cursor: default;
   position: sticky;
-  top: 0;
+  top: var(--fh-month-pane-h, 2.5rem);
   z-index: 2;
   background: #eef3f2;
   box-shadow: 0 1px 0 var(--line, #d5e0dd);
@@ -2627,15 +2737,53 @@ body.fh-static .fh-strip-d {
   .seg-btn, .ghost, .ghost-dark { min-height: 32px; }
   .fh-act, .fh-stop-chip { min-height: 30px; padding: 0 10px; }
   .fh-icon-btn { height: 24px; min-width: 26px; }
-  .fh-stop-pop button { padding: 11px 12px; }
+  .fh-stop-pop button { padding: 7px 8px; }
 }
 .fh-earlier { margin: 6px 0; }
 .fh-earlier > summary { cursor: pointer; padding: 6px 0; font-size: 13px; color: var(--sea-mid); }
 .fh-earlier[open] > :not(summary) { opacity: 0.7; }
 .fh-ret-sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .fh-ret-sugg p { width: 100%; margin: 0; }
-.fh-month-prices { margin-top: 14px; }
-.fh-month-prices > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.fh-month-pane-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.65rem;
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  padding: 0.35rem 0;
+  background: var(--foam, #f7faf9);
+  box-shadow: 0 1px 0 var(--line, #d5e0dd);
+}
+/* Opaque so month grid scrolls cleanly behind the sticky pair */
+.fh-board .fh-month-pane-bar,
+.fh-board .fh-month-head {
+  background-clip: padding-box;
+}
+.fh-month-prices {
+  margin: 0;
+  max-width: 42rem;
+}
+.fh-month-prices-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  margin: 0 0 0.55rem;
+}
+.fh-month-prices-title {
+  margin: 0;
+  font: 700 1rem Georgia, serif;
+  color: var(--sea-mid, #146377);
+}
+.fh-month-prices-empty {
+  margin: 0.5rem 0;
+}
+.fh-price-counts {
+  white-space: nowrap;
+  text-align: right;
+}
 .fh-credit { margin: 0; font-size: 11px; display: flex; gap: 8px; flex-wrap: wrap; color: rgba(232, 244, 242, 0.8); }
 .fh-credit .muted, .fh-credit .rk-stamp { color: inherit; opacity: 1; }
 .fh-credit a { color: inherit; }
@@ -2664,6 +2812,14 @@ body.fh-board-mode .fh-day-head { font-size: 30px; }
   position: fixed; top: 10px; right: 10px; z-index: 3000; min-height: 44px; padding: 0 16px;
   border-radius: 999px; border: 0; background: rgba(0, 0, 0, 0.55); color: #fff; font: 14px var(--font-body); cursor: pointer;
 }
+.fh-board-resume {
+  position: fixed; bottom: 12px; right: 12px; z-index: 3000;
+  padding: 0.45rem 0.85rem; border-radius: 6px;
+  background: rgba(0, 0, 0, 0.7); color: #fff;
+  font: 13px/1.2 var(--font-body); letter-spacing: 0.02em;
+  pointer-events: none;
+}
+body.fh-board-mode .fh-tv-btn { display: none; }
 
 /* Disruptions sits in the title strip (always visible, also when the controls are collapsed) */
 .fh-strip-a .fh-disrupt-btn {
@@ -2702,26 +2858,21 @@ body.fh-board-mode .fh-day-head { font-size: 30px; }
   align-items: center;
   gap: 0.2rem;
 }
-.fh-disrupt-icon {
-  display: none;
+.fh-disrupt-label {
+  display: none !important;
 }
-@media (max-width: 640px) {
-  /* Phones: icon + count so the search box keeps its width */
-  .fh-disrupt-label {
-    display: none;
-  }
-  .fh-disrupt-icon {
-    display: inline;
-  }
+.fh-disrupt-icon {
+  display: inline;
 }
 
 /* ---------- Bottom bar: app, status, data time ---------- */
 .fh-foot {
   flex: 0 0 auto;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 0.15rem 0.75rem;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
   padding: 0.25rem 0.6rem;
   font-size: 0.7rem;
   line-height: 1.3;
@@ -2734,12 +2885,18 @@ body.fh-board-mode .fh-day-head { font-size: 30px; }
 .fh-foot-app {
   font-weight: 700;
 }
+.fh-foot .rk-info {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
 .fh-foot-status {
-  flex: 1 1 12rem;
+  flex: 1 1 8rem;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: right;
 }
 .fh-foot-status.error {
   color: #ffb4a8;
@@ -3097,53 +3254,64 @@ html.fh-popup-open .fh-filters {
   white-space: nowrap;
 }
 
-/* ⚙ Display / Filters */
+/* ⚙ Display / Filters · TV in Views */
 .fh-settings-btn {
   font-size: 1rem;
   line-height: 1;
   position: relative;
 }
+.fh-view-strip .fh-tv-btn[aria-pressed="true"] {
+  background: rgba(232, 244, 242, 0.22);
+}
 
-/* ---------- Display / Filters: a drawer on every screen size ---------- */
-.fh-filters-scrim {
-  display: block;
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: rgba(10, 30, 36, 0.45);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
+/* ---------- Display / Filters: drawer on mobile only (desktop = in-flow sidebar) ---------- */
+@media (max-width: 899px) {
+  .fh-filters-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(10, 30, 36, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  body.fh-filters-open .fh-filters-scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  body .fh-layout .fh-filters,
+  body.fh-sidebar-left .fh-filters,
+  body.fh-sidebar-right .fh-filters {
+    position: fixed !important;
+    top: 0;
+    right: 0;
+    left: auto;
+    bottom: 0;
+    z-index: 45;
+    width: min(20rem, 92vw) !important;
+    max-width: 92vw;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0;
+    padding: 0.75rem 0.85rem 1.25rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #f7faf9;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
+    transform: translateX(110%);
+    transition: transform 0.22s ease;
+  }
+  body.fh-filters-open .fh-layout .fh-filters {
+    transform: translateX(0);
+  }
 }
-body.fh-filters-open .fh-filters-scrim {
-  opacity: 1;
-  pointer-events: auto;
-}
-body .fh-layout .fh-filters,
-body.fh-sidebar-left .fh-filters,
-body.fh-sidebar-right .fh-filters {
-  position: fixed !important;
-  top: 0;
-  right: 0;
-  left: auto;
-  bottom: 0;
-  z-index: 45;
-  width: min(20rem, 92vw) !important;
-  max-width: 92vw;
-  height: auto !important;
-  max-height: none !important;
-  margin: 0;
-  padding: 0.75rem 0.85rem 1.25rem;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: #f7faf9;
-  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
-  transform: translateX(110%);
-  transition: transform 0.22s ease;
-}
-body.fh-filters-open .fh-layout .fh-filters {
-  transform: translateX(0);
+
+@media (min-width: 900px) {
+  .fh-filters-scrim {
+    display: none !important;
+  }
 }
 
 /* ---------- Cards: Call / Website at the right end of the + / stops row ---------- */
@@ -3178,11 +3346,6 @@ body.fh-trip-bar-on .fh-trip-btns {
   text-align: center;
 }
 
-/* ---------- Bottom line: App · Data only, centred ---------- */
-.fh-foot {
-  justify-content: center;
-  padding: 0;
-}
 .fh-foot .rk-info {
   color: rgba(232, 244, 242, 0.85);
 }
@@ -3194,4 +3357,26 @@ body.fh-trip-bar-on .fh-trip-dock {
 body.fh-trip-bar-on .fh-trip-bar {
   flex: 1 1 0;
   min-width: 0;
+}
+
+/* Month: price table (own class: the agenda table class is hidden on phones) */
+.fh-price-table {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 40rem;
+  font-size: 0.82rem;
+  background: #fff;
+}
+.fh-price-table th,
+.fh-price-table td {
+  border: 1px solid var(--line, #d5e0dd);
+  padding: 0.2rem 0.4rem;
+  text-align: left;
+}
+.fh-price-table th {
+  background: #eef3f2;
+}
+.fh-price-table th:last-child,
+.fh-price-table td:last-child {
+  text-align: right;
 }
