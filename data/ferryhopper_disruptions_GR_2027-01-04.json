@@ -1,0 +1,62 @@
+{
+  "date": "2027-01-04",
+  "country": "GR",
+  "retrieved_at": "2026-12-30T18:23:27Z",
+  "data": {
+    "disruptions": [
+      {
+        "type": "Notification",
+        "title": "SUPERFAST FERRIES - Bari Route Schedule Changes",
+        "content": "<p>Please be advised that, due to the extension of the port call at Sami (Kefalonia) until <strong>10 January 2027</strong>, the Bari route schedules will be modified from <strong>2 to 10 January 2027</strong>.</p><p>Passengers are kindly advised to check the updated sailing schedules before travelling.</p><p><br></p>",
+        "countries": [
+          "Greece",
+          "Italy"
+        ],
+        "reason": "COMMUNICATION",
+        "updatedAt": "2026-11-25T10:45:58+00:00"
+      },
+      {
+        "type": "Time change",
+        "title": "SUPERFAST FERRIES - Trip schedule modifications for ferry SUPERFAST IV",
+        "content": "<p>Attica Group has modified the schedule of ferry SUPERFAST IV on the Ancona route from <strong>28 December 2026</strong> to <strong>3 January 2027</strong>:</p><ul><li><p><strong>28 December 2026</strong>: The Ancona - Patras trip at 18:30, arriving at 16:00, will operate as Ancona - Igoumenitsa at 21:00, arriving at 16:30.</p></li><li><p><strong>29 December 2026</strong>: The Patras - Igoumenitsa - Ancona trip at 18:30, departing Igoumenitsa at 00:45 and arriving at 16:00, will operate as Igoumenitsa - Ancona at 22:30, arriving at 16:00.</p></li><li><p><strong>30 December 2026</strong>: The Ancona - Igoumenitsa - Patras trip will depart Ancona at 19:00, arrive in Igoumenitsa at 14:30, depart at 15:00 and arrive in Patras at 21:00, instead of arriving in Igoumenitsa at 12:30, departing at 13:00 and arriving in Patras at 18:30.</p></li><li><p><strong>2 January 2027</strong>: The Patras - Igoumenitsa - Ancona trip will depart Patras at 16:00, arrive in Igoumenitsa at 22:00, depart at 22:30 and arrive in Ancona at 16:00, instead of departing Patras at 18:00, arriving in Igoumenitsa at 23:30, departing at 00:15 and arriving in Ancona at 15:30.</p></li><li><p><strong>3 January 2027</strong>: The Ancona - Igoumenitsa trip will depart at 19:00 and arrive at 14:30 instead of departing at 18:30 and arriving at 14:00.</p></li></ul>",
+        "countries": [
+          "Greece",
+          "Italy"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Trip Cancellation",
+        "title": "OPERATOR NOT SPECIFIED - Trip suspensions for Piraeus - Aegina - Agistri",
+        "content": "<p>From <strong>21 December 2026</strong> to <strong>28 February 2027</strong>, the following daily high-speed ferry trips in the Saronic Gulf will be suspended:</p><ul><li><p>Piraeus - Aegina - Agistri at 11:30</p></li><li><p>Agistri - Aegina - Piraeus at 12:30</p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TRIP_CANCELLATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Port/terminal change",
+        "title": "SUPERFAST FERRIES  - Revised Schedules",
+        "content": "<p>SUPERFAST FERRIES has modified the following Ancona trips between <strong>2 January 2027</strong> and <strong>10 January 2027</strong>:</p><ul><li><p><strong>2 January 2027:</strong> Patras - Ancona departs at 18:00 and arrives at 15:30 the next day. SUPERFAST IV replaces SUPERFAST III.</p></li><li><p><strong>3 January 2027:</strong> Ancona - Patras departs at 17:30 and arrives at 17:00 the next day, with SUPERFAST III replacing SUPERFAST XI. Patras - Ancona departs at 18:00 and arrives at 15:30 the next day, with SUPERFAST IV replacing SUPERFAST III.</p></li><li><p><strong>4 January 2027:</strong> Igoumenitsa - Ancona departs at 21:00 and arrives at 14:30 the next day, with SUPERFAST IV replacing SUPERFAST III. The Ancona - Patras trip at 18:30 will not operate; SUPERFAST III will instead operate Ancona - Igoumenitsa at 18:30, arriving at 14:00 the next day.</p></li><li><p><strong>5 January 2027:</strong> The Patras - Igoumenitsa - Ancona trip at 18:30 with SUPERFAST XI will not operate as planned. SUPERFAST III will instead operate Igoumenitsa - Ancona at 21:30, arriving at 15:00 the next day. SUPERFAST IV replaces SUPERFAST III on Patras - Igoumenitsa - Ancona.</p></li><li><p><strong>6 January 2027:</strong> The Ancona - Igoumenitsa - Patras trip at 19:00 with SUPERFAST XI will not operate. SUPERFAST III will instead operate Ancona - Igoumenitsa at 18:00, arriving at 13:30 the next day.</p></li><li><p><strong>7 January 2027:</strong> The Patras - Igoumenitsa - Ancona trip at 14:30 will not operate. Igoumenitsa - Ancona will instead depart at 21:30 and arrive at 13:00 the next day.</p></li><li><p><strong>8 January 2027:</strong> Patras - Igoumenitsa - Ancona departs at 15:30, stops in Igoumenitsa from 21:00 to 21:45 and arrives in Ancona at 13:00 the next day. SUPERFAST IV replaces SUPERFAST XI.</p></li><li><p><strong>9 January 2027:</strong> Ancona - Igoumenitsa - Patras departs at 16:00, stops in Igoumenitsa from 09:30 to 10:00 and arrives in Patras at 15:30 the next day. SUPERFAST IV replaces SUPERFAST XI.</p></li><li><p><strong>10 January 2027:</strong> Patras - Igoumenitsa - Ancona departs at 18:00, stops in Igoumenitsa from 23:30 to 00:15 and arrives in Ancona at 15:30 the next day. SUPERFAST IV replaces SUPERFAST XI.</p></li></ul><p>The following Venice trips with SUPERFAST V have been modified as well:</p><ul><li><p><strong>2 and 9 January:</strong> Venice - Igoumenitsa - Patras will operate with Venice timings of 14:00-16:30 instead of 14:00-17:00, and Igoumenitsa timings of 17:00-23:30 instead of 17:30-23:59.</p></li><li><p><strong>4 January:</strong> Patras - Igoumenitsa - Venice will operate with Patras timings of 23:59-06:30 instead of 23:00-05:30, and Igoumenitsa timings of 07:00-07:30 instead of 06:00-07:00.</p></li></ul>",
+        "countries": [
+          "Greece",
+          "Italy"
+        ],
+        "reason": "PORT_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "SEAJETS - Trip schedule modification for ferry SUPER STAR",
+        "content": "<p>Between <strong>12 November 2026</strong> and <strong>15 January 2027</strong>, Saturday trips operated by Seajets with ferry SUPER STAR from Rafina to Andros - Tinos - Mykonos will depart at 14:30. </p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      }
+    ]
+  }
+}

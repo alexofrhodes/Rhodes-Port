@@ -129,6 +129,9 @@ html[data-rk-theme="dark"] .rk-keep-colors [style*="background-image"] { filter:
 }
 .rk-apps .rk-apps-menu a:hover { background: rgba(15,118,110,.1); }
 .rk-apps .rk-apps-menu a[aria-current] { font-weight: 700; color: #0f766e !important; }
+.rk-apps-sep {
+  height: 1px; margin: 4px 6px; background: rgba(0, 0, 0, 0.12);
+}
 
 .rk-stamp { font: 12px var(--rk-font); opacity: 0.75; }
 /* Bottom info line (RK.infoBar): centred, so the rounded corners of phone screens never cut it */

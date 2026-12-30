@@ -174,11 +174,12 @@
   };
 
   /* ---------- Rhodes apps switcher ---------- */
+  /* Guide omitted until RhodesGuide Pages is live. Never ASEP. GitHub last (sep). */
   RK.apps = [
     { key: 'bus', label: 'Bus', url: 'https://alexofrhodes.github.io/Rhodes-Bus/' },
     { key: 'ferries', label: 'Ferries', url: 'https://alexofrhodes.github.io/Rhodes-Port/ferries.html' },
-    { key: 'guide', label: 'Guide', url: 'https://alexofrhodes.github.io/RhodesGuide/' },
     { key: 'events', label: 'Events', url: 'https://alexofrhodes.github.io/Rhodes-Events/' },
+    { key: 'github', label: 'GitHub', url: 'https://github.com/alexofrhodes', sep: true },
   ];
   /* Rhodes Apps mark: the Knights' rose — four notched rose petals forming the eight-pointed cross
      of the Knights of Rhodes, four small petals between the arms, a gold heart. */
@@ -209,10 +210,17 @@
     } catch (e) { /* private mode: no bloom */ }
     var nav = d.querySelector('nav');
     RK.apps.forEach(function (a) {
+      if (a.sep) {
+        var sep = document.createElement('div');
+        sep.className = 'rk-apps-sep';
+        sep.setAttribute('role', 'separator');
+        nav.appendChild(sep);
+      }
       var link = document.createElement('a');
       link.href = a.url;
       link.textContent = a.label;
       if (a.key === current) { link.setAttribute('aria-current', 'page'); link.removeAttribute('href'); }
+      if (a.key === 'github') { link.target = '_blank'; link.rel = 'noopener'; }
       nav.appendChild(link);
     });
     document.addEventListener('click', function (e) { if (!d.contains(e.target)) d.open = false; });

@@ -1,0 +1,29 @@
+{
+  "date": "2027-01-11",
+  "country": "GR",
+  "retrieved_at": "2026-12-30T18:23:29Z",
+  "data": {
+    "disruptions": [
+      {
+        "type": "Trip Cancellation",
+        "title": "OPERATOR NOT SPECIFIED - Trip suspensions for Piraeus - Aegina - Agistri",
+        "content": "<p>From <strong>21 December 2026</strong> to <strong>28 February 2027</strong>, the following daily high-speed ferry trips in the Saronic Gulf will be suspended:</p><ul><li><p>Piraeus - Aegina - Agistri at 11:30</p></li><li><p>Agistri - Aegina - Piraeus at 12:30</p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TRIP_CANCELLATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "SEAJETS - Trip schedule modification for ferry SUPER STAR",
+        "content": "<p>Between <strong>12 November 2026</strong> and <strong>15 January 2027</strong>, Saturday trips operated by Seajets with ferry SUPER STAR from Rafina to Andros - Tinos - Mykonos will depart at 14:30. </p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      }
+    ]
+  }
+}

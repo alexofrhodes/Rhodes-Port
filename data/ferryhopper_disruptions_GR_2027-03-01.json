@@ -1,0 +1,29 @@
+{
+  "date": "2027-03-01",
+  "country": "GR",
+  "retrieved_at": "2026-12-30T18:18:47Z",
+  "data": {
+    "disruptions": [
+      {
+        "type": "Time change",
+        "title": "SEAJETS - Trip schedule modification for ferry CHAMPION JET 3",
+        "content": "<p><strong>From 4 January 2027 to 28 March 2027</strong>, the SEAJETS trip from Chios to Lesvos (Mytilene) with ferry CHAMPION JET 3 will depart at 13:25 instead of 12:25.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "SEAJETS - Trip schedule modification for ferry CHAMPION JET 3",
+        "content": "<p>From <strong>4 January 2027</strong> to <strong>28 March 2027</strong>, SEAJETS ferry CHAMPION JET 3 will depart from Rafina for Chios and Lesvos (Mytilene) at 09:30 instead of 08:30.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      }
+    ]
+  }
+}

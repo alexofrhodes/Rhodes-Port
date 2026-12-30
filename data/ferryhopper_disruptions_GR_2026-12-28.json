@@ -1,0 +1,162 @@
+{
+  "date": "2026-12-28",
+  "country": "GR",
+  "retrieved_at": "2026-12-30T18:23:20Z",
+  "data": {
+    "disruptions": [
+      {
+        "type": "Time change",
+        "title": "BLUE STAR FERRIES - Trip schedule modification for Thessaloniki route",
+        "content": "<p><strong>27 December 2026</strong>: The trip from Thessaloniki, with BLUE STAR FERRIES, at 18:00 has been rescheduled to <strong>28 December 2026</strong> at 18:00. It will arrive in Limnos at 23:30, Lesvos on <strong>29 December 2026</strong> at 03:55 and Chios at 06:55.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": "2026-12-28T07:17:54+00:00"
+      },
+      {
+        "type": "Time change",
+        "title": "BLUE STAR FERRIES - Trip schedule modification for Fourni - Piraeus",
+        "content": "<p><strong>Monday, 28 December 2026</strong>: The trip from Fourni to Piraeus at 12:35, with BLUE STAR FERRIES, has been rescheduled to <strong>29 December 2026</strong> at 12:35. Arrival in Piraeus is now scheduled for 21:05 on 29 December.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "BLUE STAR FERRIES - Trip schedule modification for Chios - Piraeus",
+        "content": "<p>The trip from Chios to Piraeus, operated BLUE STAR FERRIES, originally scheduled to depart on <strong>28 December 2026</strong> at 07:15 and arrive at 21:05, will now depart on <strong>29 December 2026</strong> at 07:15 and arrive at 21:05.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "BLUE STAR FERRIES - Trip schedule modification for Thessaloniki routes",
+        "content": "<p><strong>Sunday, 27 December 2026</strong>: The trip from Thessaloniki, including the Thessaloniki - Karlovasi segment, will now depart on <strong>28 December 2026</strong> at 18:00 instead of 27 December at 18:00. Arrival at Bathi will be on <strong>29 December 2026</strong> at 09:50 instead of 28 December at 09:50, while arrival at Karlovasi will be at 11:00 instead of 28 December at 11:00.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "BLUE STAR FERRIES - Trip schedule modification for Syros - Piraeus",
+        "content": "<p><strong>Monday, 28 December 2026</strong>: The trip from Syros to Piraeus, with BLUE STAR FERRIES, originally departing at 17:30 and arriving at 21:05, has been rescheduled to <strong>29 December 2026</strong> at 17:30, with arrival at 21:05.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "SEAJETS - Trip schedule modification for Lavrio - Lemnos",
+        "content": "<p><strong>Monday, 28 December 2026</strong>: The trip from Lavrio to Lemnos, with SEAJETS, will depart at 23:45 instead of 21:45 and arrive on <strong>29 December 2026</strong> at 08:30 instead of 07:00.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "BLUE STAR FERRIES - Trip schedule modifications for ferry NISSOS SAMOS",
+        "content": "<p>The schedule for ferry NISSOS SAMOS, operated by Blue Star Ferries, has been modified on the following dates:</p><ul><li><p><strong>26 December 2026</strong>: departure from Piraeus at 20:00, Chios at 04:15-05:15, and arrival in Mytilene at 08:15.</p></li><li><p><strong>2 January 2027</strong>: departure from Piraeus at 20:00, Chios at 04:15-05:15, and arrival in Mytilene at 08:15.</p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "BLUE STAR FERRIES - Trip schedule modification for Kos - Piraeus",
+        "content": "<p><strong>Monday, 28 December 2026</strong>: The trip from Kos to Piraeus, with BLUE STAR FERRIES, will depart at 22:20 instead of 21:00, arriving on <strong>29 December 2026</strong> at 10:40 instead of 06:50. The trip will be operated by ferry Blue Star Patmos instead of Nissos Rodos.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "SUPERFAST FERRIES - Trip schedule modifications for ferry SUPERFAST IV",
+        "content": "<p>Attica Group has modified the schedule of ferry SUPERFAST IV on the Ancona route from <strong>28 December 2026</strong> to <strong>3 January 2027</strong>:</p><ul><li><p><strong>28 December 2026</strong>: The Ancona - Patras trip at 18:30, arriving at 16:00, will operate as Ancona - Igoumenitsa at 21:00, arriving at 16:30.</p></li><li><p><strong>29 December 2026</strong>: The Patras - Igoumenitsa - Ancona trip at 18:30, departing Igoumenitsa at 00:45 and arriving at 16:00, will operate as Igoumenitsa - Ancona at 22:30, arriving at 16:00.</p></li><li><p><strong>30 December 2026</strong>: The Ancona - Igoumenitsa - Patras trip will depart Ancona at 19:00, arrive in Igoumenitsa at 14:30, depart at 15:00 and arrive in Patras at 21:00, instead of arriving in Igoumenitsa at 12:30, departing at 13:00 and arriving in Patras at 18:30.</p></li><li><p><strong>2 January 2027</strong>: The Patras - Igoumenitsa - Ancona trip will depart Patras at 16:00, arrive in Igoumenitsa at 22:00, depart at 22:30 and arrive in Ancona at 16:00, instead of departing Patras at 18:00, arriving in Igoumenitsa at 23:30, departing at 00:15 and arriving in Ancona at 15:30.</p></li><li><p><strong>3 January 2027</strong>: The Ancona - Igoumenitsa trip will depart at 19:00 and arrive at 14:30 instead of departing at 18:30 and arriving at 14:00.</p></li></ul>",
+        "countries": [
+          "Greece",
+          "Italy"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Trip Cancellation",
+        "title": "OPERATOR NOT SPECIFIED - Trip suspensions for Piraeus - Aegina - Agistri",
+        "content": "<p>From <strong>21 December 2026</strong> to <strong>28 February 2027</strong>, the following daily high-speed ferry trips in the Saronic Gulf will be suspended:</p><ul><li><p>Piraeus - Aegina - Agistri at 11:30</p></li><li><p>Agistri - Aegina - Piraeus at 12:30</p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TRIP_CANCELLATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Ship change",
+        "title": "SUPERFAST FERRIES - Ferry changes and schedule modifications",
+        "content": "<p>Superfast Ferries has changed the ferries operating the following trips between <strong>21 December 2026</strong> and <strong>30 December 2026</strong>, with schedule modifications on three trips:</p><ul><li><p><strong>Monday, 21 December 2026</strong>: Superfast V will call at Ancona, departing Patras at 18:30 instead of 23:00 and Igoumenitsa at 01:45 instead of 06:00, arriving in Ancona at 20:30 and Venice on <strong>23 December 2026</strong> at 06:00 instead of 07:00.</p></li><li><p><strong>22 December 2026</strong>: Patras - Igoumenitsa - Ancona will be operated by Superfast III instead of Superfast IV, departing Patras at 17:00 instead of 18:00 and Igoumenitsa at 23:15 instead of 00:45 on <strong>23 December 2026</strong>, and arriving in Ancona at 14:30 instead of 16:00; Ancona - Igoumenitsa - Patras will be operated by Superfast IV instead of Superfast III, with times unchanged.</p></li><li><p><strong>23 December 2026</strong>: Patras - Igoumenitsa - Ancona will be operated by Superfast IV instead of Superfast III, with times unchanged; Ancona - Igoumenitsa - Patras will be operated by Superfast III instead of Superfast IV, departing Ancona at 17:30 instead of 19:00 and arriving in Igoumenitsa at 11:00 instead of 12:30 and Patras at 17:00 instead of 18:30.</p></li><li><p><strong>26 December 2026</strong>: Patras - Igoumenitsa - Ancona will be operated by Superfast III instead of Superfast IV, while Ancona - Igoumenitsa - Patras will be operated by Superfast IV instead of Superfast III; times remain unchanged.</p></li><li><p><strong>27 December 2026</strong>: Ancona - Igoumenitsa will be operated by Superfast III instead of Superfast IV, while Patras - Igoumenitsa - Ancona will be operated by Superfast IV instead of Superfast III; times remain unchanged.</p></li><li><p><strong>28 December 2026</strong>: Ancona - Patras will be operated by Superfast IV instead of Superfast III, while Igoumenitsa - Ancona will be operated by Superfast III instead of Superfast IV; times remain unchanged.</p></li><li><p><strong>29 December 2026</strong>: Ancona - Igoumenitsa - Patras will be operated by Superfast III instead of Superfast IV, while Patras - Igoumenitsa - Ancona will be operated by Superfast IV instead of Superfast III; times remain unchanged.</p></li><li><p><strong>30 December 2026</strong>: Ancona - Igoumenitsa - Patras will be operated by Superfast IV instead of Superfast III, while Patras - Igoumenitsa - Ancona will be operated by Superfast III instead of Superfast IV; times remain unchanged.</p></li></ul>",
+        "countries": [
+          "Greece",
+          "Italy"
+        ],
+        "reason": "VESSEL_CHANGE",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "SEAJETS - Trip schedule modifications for ferry SUPERSTAR",
+        "content": "<p>The trip from Tinos to Rafina operated by Seajets with ferry SUPERSTAR on the following dates will now depart at 11:05:</p><ul><li><p><strong>20 December</strong></p></li><li><p><strong>3 January</strong></p></li></ul><p><br></p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Ship change",
+        "title": "BLUE STAR FERRIES - Ferry change for Rhodes - Piraeus",
+        "content": "<p><strong>Monday, 28 December 2026</strong>: The trip from Rhodes to Piraeus at 17:00 with Nissos Rodos will not operate. Passengers have been transferred to Blue Star Patmos, departing Rhodes at 16:00 and arriving in Piraeus at 10:40.</p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "VESSEL_CHANGE",
+        "updatedAt": null
+      },
+      {
+        "type": "Trip Cancellation",
+        "title": "SUPERFAST FERRIES - Trip cancellations on the Venice and Bari lines",
+        "content": "<p>The following trips operated by Superfast Ferries on the Venice and Bari lines have been cancelled:</p><ul><li><p><strong>24 December 2026</strong>: Patras - Igoumenitsa - Venice (ferry SUPERFAST V)</p></li><li><p><strong>26 December 2026</strong>: Venice - Igoumenitsa - Patras (ferry SUPERFAST V)</p></li><li><p><strong>1 January 2027</strong>: Patras - Igoumenitsa - Bari (ferry SUPERFAST I) and Bari - Igoumenitsa - Patras (ferry SUPERFAST II)</p></li></ul>",
+        "countries": [
+          "Greece",
+          "Italy"
+        ],
+        "reason": "TRIP_CANCELLATION",
+        "updatedAt": null
+      },
+      {
+        "type": "Time change",
+        "title": "SEAJETS - Trip schedule modification for ferry SUPER STAR",
+        "content": "<p>Between <strong>12 November 2026</strong> and <strong>15 January 2027</strong>, Saturday trips operated by Seajets with ferry SUPER STAR from Rafina to Andros - Tinos - Mykonos will depart at 14:30. </p>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TIME_MODIFICATION",
+        "updatedAt": null
+      }
+    ]
+  }
+}

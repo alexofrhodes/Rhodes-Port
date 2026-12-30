@@ -1,0 +1,19 @@
+{
+  "date": "2027-02-01",
+  "country": "GR",
+  "retrieved_at": "2026-12-30T18:18:49Z",
+  "data": {
+    "disruptions": [
+      {
+        "type": "Trip Cancellation",
+        "title": "OPERATOR NOT SPECIFIED - Trip suspensions for Piraeus - Aegina - Agistri",
+        "content": "<p>From <strong>21 December 2026</strong> to <strong>28 February 2027</strong>, the following daily high-speed ferry trips in the Saronic Gulf will be suspended:</p><ul><li><p>Piraeus - Aegina - Agistri at 11:30</p></li><li><p>Agistri - Aegina - Piraeus at 12:30</p></li></ul>",
+        "countries": [
+          "Greece"
+        ],
+        "reason": "TRIP_CANCELLATION",
+        "updatedAt": null
+      }
+    ]
+  }
+}
