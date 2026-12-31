@@ -32,10 +32,14 @@
         <div class="fh-ctrl-row fh-strip-primary" role="group" aria-label="Board controls">
           <div class="fh-ctrl-cluster fh-when-cluster">
             <span class="fh-ctrl-tag fh-tag-when">When</span>
-            <div class="fh-datebox" title="Date (top) and optional end date (bottom, Agenda / Vessels)">
-              <input type="date" id="fh-date" aria-label="Date" />
-              <span class="fh-date-end-wrap" id="fh-date-end-wrap"><input type="date" id="fh-date-end" aria-label="End date (optional)" /></span>
+            <div class="fh-dates">
+              <label>From <input type="date" id="fh-date" /></label>
+              <span class="fh-date-end-wrap" id="fh-date-end-wrap">
+                <label class="fh-range-label">to <input type="date" id="fh-date-end" /></label>
+                <button type="button" id="fh-date-end-x" class="q-clear always" aria-label="Clear end date" title="Clear end date">×</button>
+              </span>
             </div>
+            <span id="fh-span-caption"></span>
             <div class="fh-nav" role="group" aria-label="Date navigation">
               <button type="button" id="fh-prev" class="ghost" title="Previous">‹</button>
               <button type="button" id="fh-next" class="ghost" title="Next">›</button>
