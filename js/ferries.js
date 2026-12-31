@@ -1073,16 +1073,6 @@ function endDateRaw() {
   return e;
 }
 
-/** True if End looks like a view-derived week/month span of focus (safe to clear). */
-function endIsDerivedSpan(focus, end) {
-  if (!end || end === focus) return true;
-  const mon = weekStartISO(focus);
-  const sun = addDaysISO(mon, 6);
-  const m1 = `${focus.slice(0, 8)}01`;
-  const mLast = monthEndISO(focus);
-  return end === sun || end === mLast || (focus === mon && end === sun) || (focus === m1 && end === mLast);
-}
-
 /**
  * Board load/render range from stable focus + view.
  * Week/Month ignore End. Agenda/Vessels use focus→End (empty End ⇒ single day).
@@ -1106,11 +1096,78 @@ function effectiveBoardRange(view = state.view) {
   return { from, to, focus };
 }
 
+function whenShowsTo(view = state.view) {
+  const v = normalizeView(view);
+  return v === 'agenda' || v === 'vessels';
+}
+
+/** If to is before from, snap to onto from so the fields match the board. */
+function clampBoardEndToFrom() {
+  if (!dateEndEl) return;
+  const from = focusDate();
+  const end = endDateRaw();
+  if (end && end < from) dateEndEl.value = from;
+}
+
+function formatWhenSpanCaption(view = state.view) {
+  const v = normalizeView(view);
+  const focus = focusDate();
+  if (v === 'month') {
+    const d = new Date(`${focus.slice(0, 7)}-01T12:00:00`);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  }
+  if (v !== 'week') return '';
+  const from = weekStartISO(focus);
+  const to = addDaysISO(from, 6);
+  const a = new Date(from + 'T12:00:00');
+  const b = new Date(to + 'T12:00:00');
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return '';
+  const dayA = a.getDate();
+  const dayB = b.getDate();
+  const monA = a.toLocaleDateString(undefined, { month: 'short' });
+  const monB = b.toLocaleDateString(undefined, { month: 'short' });
+  if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()) {
+    return `${dayA}–${dayB} ${monA}`;
+  }
+  return `${dayA} ${monA}–${dayB} ${monB}`;
+}
+
+function whenNavStepLabel() {
+  const v = normalizeView(state.view);
+  if (v === 'week') return 'week';
+  if (v === 'month') return 'month';
+  const r = effectiveBoardRange(v);
+  const n = daysBetween(r.from, r.to) + 1;
+  return n > 1 ? `${n}-day span` : 'day';
+}
+
+function syncWhenNavTitles() {
+  const prev = document.getElementById('fh-prev');
+  const next = document.getElementById('fh-next');
+  const step = whenNavStepLabel();
+  if (prev) prev.title = `Previous ${step}`;
+  if (next) next.title = `Next ${step}`;
+}
+
 function syncEndVisibility() {
+  const showTo = whenShowsTo();
   const wrap = document.getElementById('fh-date-end-wrap');
-  if (!wrap) return;
-  const show = state.view === 'agenda' || state.view === 'vessels';
-  wrap.hidden = !show;
+  const toLabel = document.querySelector('label[for="fh-date-end"]');
+  if (wrap) wrap.hidden = !showTo;
+  else {
+    if (dateEndEl) dateEndEl.hidden = !showTo;
+    if (toLabel) toLabel.hidden = !showTo;
+  }
+  const x = document.getElementById('fh-date-end-x');
+  if (x) x.hidden = !showTo || !endDateRaw();
+  const cap = document.getElementById('fh-span-caption');
+  if (cap) {
+    const showCap = !showTo;
+    cap.hidden = !showCap;
+    cap.textContent = showCap ? formatWhenSpanCaption() : '';
+  }
+  syncWhenNavTitles();
 }
 
 /** Fetch/Clear range — independent of board When. */
@@ -1257,20 +1314,12 @@ function applySmartDisplay() {
 
 /**
  * Switch view.
- * → Week: Date = Monday of the current focus week (Today / This week for “this” week).
- * Week/Month→Agenda: clear derived End. Week/Month→Vessels: set End to that span.
+ * Week/Month are views of the week/month containing From. The Agenda/Vessels
+ * to field stays as the user set it; do not write the derived Sunday/month-end.
  */
 function applyViewOnly(view) {
   const prev = effectiveBoardRange();
   const next = normalizeView(view);
-  const prevView = normalizeView(state.view);
-  const focus = focusDate();
-
-  // Week/Month only change what's displayed; the picked date (focus) is never rewritten.
-  // Coming back to Agenda/Vessels keeps the rest of the range that was visible.
-  if ((next === 'agenda' || next === 'vessels') && (prevView === 'week' || prevView === 'month')) {
-    dateEndEl.value = prev.to > focus ? prev.to : '';
-  }
 
   setView(next);
   const cur = effectiveBoardRange();
@@ -1809,6 +1858,7 @@ function originDayUnits() {
 }
 
 async function loadSailings({ signal, quiet = false } = {}) {
+  syncEndVisibility();
   const seq = ++loadSeq;
   const { q, from, to, originList, direction } = rangeParams();
   if (window.RK && (quiet || !state.sailings.length)) window.RK.skeleton(mainEl, 6);
@@ -3951,7 +4001,8 @@ document.getElementById('fh-q-x')?.addEventListener('click', () => {
   render();
 });
 document.getElementById('fh-date-end-x')?.addEventListener('click', () => {
-  dateEndEl.value = '';
+  if (dateEndEl) dateEndEl.value = '';
+  syncEndVisibility();
   savePrefs();
   loadSailings();
 });
@@ -4749,10 +4800,14 @@ async function init() {
   syncStickyTop();
   window.addEventListener('resize', syncStickyTop);
   dateEl.addEventListener('change', () => {
+    clampBoardEndToFrom();
+    syncEndVisibility();
     savePrefs();
     loadSailings();
   });
   dateEndEl.addEventListener('change', () => {
+    clampBoardEndToFrom();
+    syncEndVisibility();
     savePrefs();
     loadSailings();
   });
