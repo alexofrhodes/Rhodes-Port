@@ -223,6 +223,7 @@ body.fh-is-dragging {
   flex-wrap: wrap;
   gap: 0.25rem;
   align-items: flex-end;
+  flex: 0 0 auto;
 }
 
 .fh-date-end-wrap[hidden] {
@@ -3417,7 +3418,7 @@ html.fh-popup-open .fh-filters {
   margin-left: 0;
 }
 
-/* ---------- When row: two-line date box (date / optional end), then quick buttons, ‹ ›, Disruptions ---------- */
+/* ---------- When row: leftover stacked date box until labeled From / to lands ---------- */
 .fh-datebox {
   display: inline-flex;
   flex-direction: column;
@@ -3442,6 +3443,105 @@ html.fh-popup-open .fh-filters {
 }
 .fh-datebox .fh-date-end-wrap[hidden] {
   display: none;
+}
+
+/* Labeled When From / to: hugging row, same density as Fetch. Datebox leftovers stay above. */
+.fh-when-cluster:not(:has(.fh-datebox)) {
+  align-items: flex-end;
+}
+.fh-when-cluster:not(:has(.fh-datebox)) > :has(#fh-date):not(.fh-datebox):not(.fh-nav):not(.fh-quick):not(.fh-menu):not(.fh-ctrl-tag) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.45rem;
+  align-items: flex-end;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.fh-when-cluster:not(:has(.fh-datebox)) label:has(#fh-date),
+.fh-when-cluster:not(:has(.fh-datebox)) label:has(#fh-date-end),
+.fh-when-cluster:not(:has(.fh-datebox)) label[for="fh-date"],
+.fh-when-cluster:not(:has(.fh-datebox)) label[for="fh-date-end"] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--foam);
+  flex: 0 0 auto;
+}
+.fh-when-cluster:not(:has(.fh-datebox)) #fh-date,
+.fh-when-cluster:not(:has(.fh-datebox)) #fh-date-end {
+  flex: 0 0 auto;
+  font: inherit;
+  font-weight: 400;
+  padding: 0.15rem 0.2rem;
+  border: 1px solid rgba(232, 244, 242, 0.35);
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--foam);
+  width: auto;
+  max-width: 8.25rem;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.fh-when-cluster:not(:has(.fh-datebox)) #fh-date-end-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+}
+#fh-date-end-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border: 1px solid var(--err, #c62828);
+  background: var(--err, #c62828);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 0.28rem;
+  min-width: 1.15rem;
+  height: 1.35rem;
+  border-radius: 4px;
+  line-height: 1;
+  box-sizing: border-box;
+}
+#fh-date-end-x[hidden],
+#fh-date-end-wrap[hidden] #fh-date-end-x,
+#fh-date-end[hidden] ~ #fh-date-end-x {
+  display: none !important;
+}
+#fh-span-caption {
+  flex: 0 1 auto;
+  align-self: flex-end;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: rgba(232, 244, 242, 0.55);
+  padding-bottom: 0.2rem;
+  white-space: nowrap;
+}
+#fh-span-caption:empty,
+#fh-span-caption[hidden] {
+  display: none;
+}
+@media (max-width: 899px) {
+  .fh-when-cluster:not(:has(.fh-datebox)) {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+  .fh-when-cluster:not(:has(.fh-datebox)) > :has(#fh-date):not(.fh-datebox):not(.fh-nav):not(.fh-quick):not(.fh-menu):not(.fh-ctrl-tag),
+  .fh-when-cluster:not(:has(.fh-datebox)) #fh-date-end-wrap {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  #fh-span-caption {
+    white-space: normal;
+  }
 }
 .fh-strip-b .fh-disrupt-btn {
   display: inline-flex;
@@ -3900,6 +4000,27 @@ html[data-rk-theme="dark"] body.fh-page .fh-fetch-range input[type="date"] {
   background: rgba(0, 0, 0, 0.28);
   border-color: rgba(232, 244, 242, 0.35);
   color-scheme: dark;
+}
+html[data-rk-theme="dark"] body.fh-page .fh-when-cluster:not(:has(.fh-datebox)) label:has(#fh-date),
+html[data-rk-theme="dark"] body.fh-page .fh-when-cluster:not(:has(.fh-datebox)) label:has(#fh-date-end),
+html[data-rk-theme="dark"] body.fh-page .fh-when-cluster:not(:has(.fh-datebox)) label[for="fh-date"],
+html[data-rk-theme="dark"] body.fh-page .fh-when-cluster:not(:has(.fh-datebox)) label[for="fh-date-end"] {
+  color: var(--foam);
+}
+html[data-rk-theme="dark"] body.fh-page .fh-when-cluster:not(:has(.fh-datebox)) #fh-date,
+html[data-rk-theme="dark"] body.fh-page .fh-when-cluster:not(:has(.fh-datebox)) #fh-date-end {
+  color: var(--foam);
+  background: rgba(0, 0, 0, 0.28);
+  border-color: rgba(232, 244, 242, 0.35);
+  color-scheme: dark;
+}
+html[data-rk-theme="dark"] body.fh-page #fh-span-caption {
+  color: rgba(232, 234, 237, 0.55);
+}
+html[data-rk-theme="dark"] body.fh-page #fh-date-end-x {
+  border-color: var(--err);
+  background: var(--err);
+  color: #121417;
 }
 html[data-rk-theme="dark"] body.fh-page .fh-trip-bar,
 html[data-rk-theme="dark"] body.fh-page .fh-trip-bar-slot,
