@@ -13,11 +13,11 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="stylesheet" href="./vendor/rhodes-kit/rk.css?v=fc24c29e" />
     <script src="./vendor/rhodes-kit/rk.js?v=1e3a0d24"></script>
-    <link rel="stylesheet" href="./css/styles.css?v=dfc77a14" />
-    <link rel="stylesheet" href="./css/ferries.css?v=4ad9f42c" />
+    <link rel="stylesheet" href="./css/styles.css?v=912cc9b8" />
+    <link rel="stylesheet" href="./css/ferries.css?v=6615ff1b" />
   </head>
   <body class="fh-page fh-sidebar-left fh-chrome-compact">
-    <div class="atmosphere" aria-hidden="true"></div>
+    <div class="atmosphere" aria-hidden="true" data-pal="--sand --sea-deep --sea-mid --foam --fh-canvas"></div>
     <div class="app-shell">
     <nav class="app-nav no-print" aria-label="Tools">
       <span id="fh-apps" class="fh-apps"></span>
@@ -27,14 +27,20 @@
       <button type="button" id="about-btn" class="nav-about" title="My info" aria-label="My info">?</button>
     </nav>
     <div class="app-stage">
-    <header class="top fh-top">
+    <header class="top fh-top" data-pal="--sea-deep --foam --sand --accent">
       <div class="controls fh-controls" id="fh-controls-panel">
         <div class="fh-ctrl-row fh-strip-primary" role="group" aria-label="Board controls">
           <div class="fh-ctrl-cluster fh-when-cluster">
             <span class="fh-ctrl-tag fh-tag-when">When</span>
-            <div class="fh-datebox" title="Date (top) and optional end date (bottom, Agenda / Vessels)">
-              <input type="date" id="fh-date" aria-label="Date" />
-              <span class="fh-date-end-wrap" id="fh-date-end-wrap"><input type="date" id="fh-date-end" aria-label="End date (optional)" /></span>
+            <div class="fh-when-dates" role="group" aria-label="Viewing dates">
+              <label>From <input type="date" id="fh-date" /></label>
+              <span class="fh-date-end-wrap" id="fh-date-end-wrap">
+                <span class="fh-date-end-fields" id="fh-date-end-fields">
+                  <label>to <input type="date" id="fh-date-end" title="Leave empty for a single day" /></label>
+                  <button type="button" id="fh-date-end-x" class="q-clear" aria-label="Clear end date" hidden>×</button>
+                </span>
+                <span class="fh-span-caption" id="fh-span-caption" hidden></span>
+              </span>
             </div>
             <div class="fh-nav" role="group" aria-label="Date navigation">
               <button type="button" id="fh-prev" class="ghost" title="Previous">‹</button>
@@ -45,13 +51,6 @@
               <button type="button" id="fh-this-week" class="ghost" title="This week (keeps the current view)">This week</button>
               <button type="button" id="fh-this-month" class="ghost" title="This month (keeps the current view)">This month</button>
             </div>
-            <details class="fh-menu fh-jump-menu" id="fh-jump-menu">
-              <summary class="ghost" title="Jump to this week or month">Jump <span class="fh-menu-chev" aria-hidden="true">▾</span></summary>
-              <div class="fh-menu-panel" role="menu">
-                <button type="button" id="fh-jump-week" role="menuitem">This week</button>
-                <button type="button" id="fh-jump-month" role="menuitem">This month</button>
-              </div>
-            </details>
           </div>
           <div class="fh-ctrl-cluster fh-views-cluster">
             <span class="fh-ctrl-tag fh-tag-views">Views</span>
@@ -66,68 +65,33 @@
             <button type="button" id="fh-disrupt-btn" class="ghost fh-disrupt-btn" aria-haspopup="dialog" aria-label="Disruptions" title="Disruptions">
               <span class="fh-disrupt-icon" aria-hidden="true">⚠</span><span id="fh-disrupt-count" class="fh-disrupt-count">0</span>
             </button>
-            <button type="button" id="fh-filters-toggle" class="ghost fh-settings-btn" aria-expanded="false" aria-controls="fh-filters" aria-label="Display and filters" title="Display and filters">⚙<span id="fh-filters-badge" class="fh-filters-badge" hidden></span></button>
+            <button type="button" id="fh-filters-toggle" class="ghost fh-settings-btn" aria-expanded="false" aria-controls="fh-filters" aria-label="Display, filters, palette, and data" title="Display, filters, palette, and data">⚙<span id="fh-filters-badge" class="fh-filters-badge" hidden></span></button>
           </div>
         </div>
-        <div class="fh-table-search no-print fh-strip-search" role="group" aria-label="Search and data">
+        <div class="fh-table-search no-print fh-strip-search" role="group" aria-label="Search">
           <span class="search-wrap">
             <input type="search" id="fh-q" placeholder="Search… (comma = or)" title="Comma-separated: any term may match (kos, symi). Words in one term must all match (blue star)." autocomplete="off" />
             <button type="button" id="fh-q-x" class="q-clear always" aria-label="Clear table search">×</button>
           </span>
-          <details class="fh-menu fh-data-menu" id="fh-data-menu">
-            <summary class="ghost fh-data-summary" title="Fetch, cache, and local sailings">Data <span class="fh-menu-chev" aria-hidden="true">▾</span><span id="fh-data-busy" class="fh-data-busy" hidden aria-hidden="true">●</span></summary>
-            <div class="fh-data-panel" role="group" aria-label="Data">
-              <span class="fh-ctrl-tag fh-tag-data">Data</span>
-              <div class="fh-fetch-range" title="Fetch/Clear use this range (independent of When)">
-                <label>Fetch <input type="date" id="fh-fetch-from" /></label>
-                <label class="fh-range-label">to <input type="date" id="fh-fetch-to" /></label>
-              </div>
-              <button type="button" id="fh-fetch" class="ghost">Fetch</button>
-              <label class="fh-check" title="Fetch only missing days; uncheck to overwrite Fetch From→to"><input type="checkbox" id="fh-skip" checked /> Skip cached</label>
-              <details class="fh-menu" id="fh-cache-menu">
-                <summary class="ghost">Cache <span class="fh-menu-chev" aria-hidden="true">▾</span></summary>
-                <div class="fh-menu-panel" role="menu">
-                  <button type="button" id="fh-load">Load cache</button>
-                  <button type="button" id="fh-clear-cache">Clear range…</button>
-                  <button type="button" id="fh-clear-all-cache">Clear all…</button>
-                </div>
-              </details>
-              <button type="button" id="fh-local-open" class="ghost">Add local…</button>
-              <progress id="fh-progress" class="fh-progress" max="1" value="0" hidden></progress>
-            </div>
-          </details>
         </div>
       </div>
     </header>
 
     <div class="fh-filters-scrim no-print" id="fh-filters-scrim" aria-hidden="true"></div>
-    <div class="fh-layout">
-      <aside class="panel fh-filters no-print" id="fh-filters" aria-label="Filters and display">
+    <div class="fh-layout" data-pal="--fh-canvas">
+      <aside class="panel fh-filters no-print" id="fh-filters" aria-label="Filters, display, palette, and data" data-pal="--fh-panel --ink --line --fh-line --sea-mid">
         <div class="fh-side-chrome">
-          <div class="fh-side-tabs" role="tablist" aria-label="Display and filters">
+          <div class="fh-side-tabs" role="tablist" aria-label="Display, filters, palette, and data">
             <button type="button" class="fh-side-tab" role="tab" id="fh-tab-display" data-tab="display" aria-controls="fh-panel-display" aria-selected="false">Display</button>
             <button type="button" class="fh-side-tab active" role="tab" id="fh-tab-filters" data-tab="filters" aria-controls="fh-panel-filters" aria-selected="true">Filters</button>
+            <button type="button" class="fh-side-tab" role="tab" id="fh-tab-palette" data-tab="palette" aria-controls="fh-panel-palette" aria-selected="false">Palette</button>
+            <button type="button" class="fh-side-tab" role="tab" id="fh-tab-data" data-tab="data" aria-controls="fh-panel-data" aria-selected="false">Data<span id="fh-data-busy" class="fh-data-busy" hidden aria-hidden="true">●</span></button>
           </div>
         </div>
         <div class="fh-side-body">
         <div class="fh-tab-panel" id="fh-panel-display" role="tabpanel" aria-labelledby="fh-tab-display" hidden>
           <section class="fh-filter-sec fh-filter-display">
-            <div class="fh-filter-field">
-              <span class="fh-panel-pos-label">Theme</span>
-              <div id="fh-theme"></div>
-            </div>
-            <div class="fh-filter-field" data-display="chrome-density" title="Compact folds Jump and Data into menus; Comfortable shows full strips.">
-              <span class="fh-panel-pos-label">Chrome</span>
-              <div class="seg seg-compact" role="group" aria-label="Chrome density">
-                <button type="button" class="seg-btn active" data-chrome-density="compact">Compact</button>
-                <button type="button" class="seg-btn" data-chrome-density="comfortable">Comfortable</button>
-              </div>
-            </div>
-            <label class="fh-check fh-check-dark" title="Show the Trip bar and the + / stops buttons for choosing an outbound and return trip.">
-              <input type="checkbox" id="fh-trip-tools" checked /> Select trip (Trip bar, + and stops)
-            </label>
-
-            <p class="fh-filters-sub fh-view-opts-label">View</p>
+            <p class="fh-filters-sub fh-view-opts-label">This view</p>
             <div class="fh-filter-field" data-display="font" title="Text size for this view (remembered per Agenda / Week / Month / Vessels).">
               <span class="fh-panel-pos-label">Text size</span>
               <div class="seg seg-compact" role="group" aria-label="Board text size">
@@ -153,6 +117,9 @@
                 <button type="button" class="seg-btn" data-agenda-group="direction">By direction</button>
               </div>
             </div>
+            <label class="fh-check fh-check-dark" data-display="month-other" title="Show previous/next month days and their cached sailings in the Month grid.">
+              <input type="checkbox" id="fh-month-other" checked /> Adjacent month days
+            </label>
             <div class="fh-filter-field" data-display="week-split" title="dual = days down Out|Return; rows = Out/Return bands across Mon–Sun.">
               <span class="fh-panel-pos-label">Week split</span>
               <div class="seg seg-compact" role="group" aria-label="Week split">
@@ -177,6 +144,38 @@
             <div class="fh-fields" id="fh-fields" data-display="fields" aria-label="Board fields">
               <!-- filled by ferries.js — drag rows to reorder -->
             </div>
+
+            <p class="fh-filters-sub">Look</p>
+            <div class="fh-filter-field">
+              <span class="fh-panel-pos-label">Theme</span>
+              <div id="fh-theme"></div>
+            </div>
+            <div class="fh-filter-field" data-display="chrome-density" title="Compact vs Comfortable chrome density.">
+              <span class="fh-panel-pos-label">Chrome</span>
+              <div class="seg seg-compact" role="group" aria-label="Chrome density">
+                <button type="button" class="seg-btn active" data-chrome-density="compact">Compact</button>
+                <button type="button" class="seg-btn" data-chrome-density="comfortable">Comfortable</button>
+              </div>
+            </div>
+            <label class="fh-check fh-check-dark" title="Show the Trip pane and the + / stops buttons for choosing trip legs.">
+              <input type="checkbox" id="fh-trip-tools" checked /> Select trip (Trip pane, + and stops)
+            </label>
+            <label class="fh-check fh-check-dark" id="fh-confirm-close-wrap" hidden title="Ask before the manager window closes. Applies immediately in the desktop window.">
+              <input type="checkbox" id="fh-confirm-close" checked /> Confirm before closing
+            </label>
+          </section>
+        </div>
+
+        <div class="fh-tab-panel" id="fh-panel-palette" role="tabpanel" aria-labelledby="fh-tab-palette" hidden>
+          <section class="fh-filter-sec fh-pal-block">
+            <p class="muted fh-pal-hint">Hover a row for the token name and what it paints. Click to outline where it is used. Click again, Esc, or wait 5s to clear.</p>
+            <div id="fh-pal-list" class="fh-pal-list"></div>
+            <div class="fh-pal-tools">
+              <button type="button" id="fh-pal-copy" class="ghost-dark">Copy hex</button>
+              <button type="button" id="fh-pal-apply" class="ghost-dark">Apply to selected</button>
+              <button type="button" id="fh-pal-reset-all" class="ghost-dark">Reset all</button>
+            </div>
+            <p class="muted fh-pal-status" id="fh-pal-status" hidden></p>
           </section>
         </div>
 
@@ -240,29 +239,53 @@
 
           <ul id="loc-list" class="fh-local-list muted"></ul>
         </div>
+
+        <div class="fh-tab-panel" id="fh-panel-data" role="tabpanel" aria-labelledby="fh-tab-data" hidden>
+          <section class="fh-filter-sec fh-data-side">
+            <p class="muted fh-data-side-hint" id="fh-data-side-hint">Fetch uses Hub from Filters · these dates · independent of When.</p>
+            <div class="fh-fetch-range" title="Fetch/Clear use this range (independent of When)">
+              <label>Fetch <input type="date" id="fh-fetch-from" /></label>
+              <label class="fh-range-label">to <input type="date" id="fh-fetch-to" /></label>
+            </div>
+            <button type="button" id="fh-fetch-when" class="ghost-dark" title="Copy the board When From/to into Fetch dates">Use When dates</button>
+            <div class="fh-data-side-acts">
+              <button type="button" id="fh-fetch" class="ghost-dark">Fetch</button>
+              <label class="fh-check fh-check-dark" title="Fetch only missing days; uncheck to overwrite Fetch From→to"><input type="checkbox" id="fh-skip" checked /> Skip cached</label>
+            </div>
+            <div class="fh-cache-acts" role="group" aria-label="Cache">
+              <button type="button" id="fh-load" class="ghost-dark">Load cache</button>
+              <button type="button" id="fh-clear-cache" class="ghost-dark">Clear range…</button>
+              <button type="button" id="fh-clear-all-cache" class="ghost-dark">Clear all…</button>
+            </div>
+            <button type="button" id="fh-local-open" class="ghost-dark">Add local…</button>
+            <progress id="fh-progress" class="fh-progress" max="1" value="0" hidden></progress>
+          </section>
+        </div>
         </div>
       </aside>
 
       <div class="fh-board">
-      <main id="fh-main" class="panel fh-main"></main>
+      <main id="fh-main" class="panel fh-main" data-pal="--fh-surface --ink --line --fh-line --sea-mid --accent --err"></main>
       </div>
-    </div>
 
-    <div id="fh-trip-dock" class="fh-trip-dock no-print" hidden>
-      <div class="fh-trip-btns">
-        <button type="button" id="fh-trip-toggle" class="ghost-dark fh-trip-toggle" aria-expanded="false" aria-controls="fh-trip-bar" title="Show or hide trip picker">Trip ▸</button>
-        <a id="fh-book-selected" class="ghost-dark fh-book-selected is-disabled" aria-disabled="true" title="Book the selected outbound and return on Ferryhopper">Book</a>
-      </div>
-      <div id="fh-trip-bar" class="fh-trip-bar" hidden>
-        <section class="fh-trip-bar-slot" id="fh-pick-out" data-slot="out" tabindex="0" title="Click to arm outbound — next Pick goes here">
-          <h3>Outbound</h3>
-          <p class="muted fh-pick-empty">— empty —</p>
-        </section>
-        <section class="fh-trip-bar-slot" id="fh-pick-in" data-slot="in" tabindex="0" title="Click to arm return — next Pick goes here">
-          <h3>Return</h3>
-          <p class="muted fh-pick-empty">— empty —</p>
-        </section>
-      </div>
+      <aside id="fh-trip-dock" class="fh-trip-dock fh-trip-pane no-print" hidden aria-label="Picked trip">
+        <div class="fh-trip-btns">
+          <button type="button" id="fh-trip-toggle" class="ghost-dark fh-trip-toggle" aria-expanded="false" aria-controls="fh-trip-bar" title="Show or hide picked trip">Trip ▸</button>
+          <a id="fh-book-selected" class="ghost-dark fh-book-selected is-disabled" aria-disabled="true" title="Book the picked legs on Ferryhopper">Book</a>
+        </div>
+        <div id="fh-trip-bar" class="fh-trip-bar" hidden>
+          <p class="fh-trip-hint muted">Leaving hub → Outbound. Returning → Return. Other hops append. Click a slot to force the next Pick.</p>
+          <section class="fh-trip-bar-slot" id="fh-pick-out" data-slot="out" tabindex="0" title="Click to arm outbound — next Pick goes here">
+            <h3>Outbound</h3>
+            <p class="muted fh-pick-empty">— empty —</p>
+          </section>
+          <div id="fh-trip-via" class="fh-trip-via" hidden></div>
+          <section class="fh-trip-bar-slot" id="fh-pick-in" data-slot="in" tabindex="0" title="Click to arm return — next Pick goes here">
+            <h3>Return</h3>
+            <p class="muted fh-pick-empty">— empty —</p>
+          </section>
+        </div>
+      </aside>
     </div>
     <footer class="fh-foot no-print">
       <span id="fh-info" class="rk-info" hidden></span>
@@ -330,6 +353,7 @@
         <h2 id="fh-disrupt-dlg-title">Disruptions</h2>
         <div class="fh-disrupt-dlg-actions">
           <button type="button" id="fh-disrupt-refresh" class="ghost-dark">Refresh</button>
+          <button type="button" id="fh-disrupt-export" class="ghost-dark">Export…</button>
           <button type="submit" class="ghost-dark" value="cancel">Close</button>
         </div>
       </form>
@@ -337,7 +361,7 @@
       <div id="fh-disrupt-dlg-body" class="fh-disrupt-dlg-body"></div>
     </dialog>
 
-    <script type="module" src="./js/nav.js?v=21055866"></script>
-    <script type="module" src="./js/ferries.js?v=da0d82eb"></script>
+    <script type="module" src="./js/nav.js?v=462be285"></script>
+    <script type="module" src="./js/ferries.js?v=adbf8c6c"></script>
   </body>
 </html>

@@ -5,7 +5,12 @@
   --sand: #d9c4a1;
   --ink: #14222a;
   --panel: rgba(248, 250, 249, 0.94);
-  --line: rgba(20, 34, 42, 0.12);
+  --fh-canvas: #c5ced6;
+  --fh-surface: #ffffff;
+  --fh-surface-2: #e4eaee;
+  --fh-panel: #dce3e8;
+  --fh-line: #8a97a6;
+  --line: var(--fh-line);
   --accent: #c45c26;
   --err: #c62828;
   --shadow: 0 8px 24px rgba(10, 61, 74, 0.16);
@@ -37,7 +42,7 @@ body {
   z-index: -1;
   background:
     radial-gradient(900px 420px at 12% -8%, rgba(232, 244, 242, 0.32), transparent 55%),
-    radial-gradient(700px 380px at 92% 8%, rgba(217, 196, 161, 0.22), transparent 50%),
+    radial-gradient(700px 380px at 92% 8%, color-mix(in srgb, var(--sand) 22%, transparent), transparent 50%),
     linear-gradient(165deg, #0a3d4a 0%, #146377 45%, #0f4a56 100%);
 }
 

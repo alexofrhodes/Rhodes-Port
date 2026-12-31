@@ -1,7 +1,7 @@
 /**
  * Local-only Publish: commit + push the site (docs) and manager repos from the browser.
- * Loaded by nav.js only on localhost; the button appears only when the local server
- * answers /api/git/status (_serve.bat inside the manager checkout, or main.pyw).
+ * Loaded by nav.js only on localhost. Button shows at once. Local git status after idle.
+ * Remotes are fetched when the Publish dialog opens — never on page load.
  */
 import { apiUrl } from './api.js';
 
@@ -275,34 +275,27 @@ function markButton(btn, data) {
 }
 
 export async function initPublish() {
-  // Startup: fetch remotes (no working-tree change) and surface behind.
-  const data = await getStatus({ fetchRemote: true }).catch(() => null);
-  if (!data) return;
+  // Button first. Never git-fetch on boot — that blocked loads for ~10s.
   css();
   const nav = document.querySelector('.app-nav');
-  if (!nav) return;
+  if (!nav || nav.querySelector('.pub-btn')) return;
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'nav-about pub-btn';
   btn.textContent = 'Publish';
-  markButton(btn, data);
+  btn.title = 'Publish: commit and push from this computer';
   btn.addEventListener('click', () => openDialog(btn));
   const about = nav.querySelector('#about-btn');
   nav.insertBefore(btn, about || null);
-  const bits = [];
-  for (const [name, p] of Object.entries(data.repos || {})) {
-    if (p.behind_count) bits.push(`${LABELS[name] || name}: ${p.behind_count} behind`);
-  }
-  if (bits.length) {
-    console.info('Needs pull —', bits.join(' · '));
-    try {
-      const tip = document.createElement('div');
-      tip.className = 'pub-boot-tip';
-      tip.textContent = `Needs pull — ${bits.join(' · ')}`;
-      tip.style.cssText = 'position:fixed;bottom:1rem;right:1rem;z-index:80;background:#fff8e8;border:1px solid #a16207;color:#5c3d0a;padding:.45rem .7rem;border-radius:8px;font:13px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.12);max-width:22rem';
-      tip.addEventListener('click', () => tip.remove());
-      document.body.appendChild(tip);
-      setTimeout(() => tip.remove(), 8000);
-    } catch (_) {}
-  }
+
+  const markLocal = async () => {
+    const local = await getStatus({ fetchRemote: false }).catch(() => null);
+    if (!local) {
+      btn.remove();
+      return;
+    }
+    markButton(btn, local);
+  };
+  if (window.requestIdleCallback) window.requestIdleCallback(() => { markLocal(); }, { timeout: 2000 });
+  else setTimeout(markLocal, 0);
 }

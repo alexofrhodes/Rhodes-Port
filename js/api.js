@@ -19,7 +19,7 @@ export async function probeManagerApi() {
     return false;
   }
   try {
-    const res = await fetch(apiUrl('api/health'), { cache: 'no-store' });
+    const res = await fetch(apiUrl('api/health'), { cache: 'no-store', signal: AbortSignal.timeout(4000) });
     if (!res.ok) {
       _managerApi = false;
       return false;

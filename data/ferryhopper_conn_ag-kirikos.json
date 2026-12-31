@@ -1,0 +1,150 @@
+{
+  "origin": "AG. KIRIKOS",
+  "destinations": [
+    {
+      "name": "SYMI",
+      "code": "SYM",
+      "country": "Greece"
+    },
+    {
+      "name": "KOS",
+      "code": "KGS",
+      "country": "Greece"
+    },
+    {
+      "name": "KALYMNOS",
+      "code": "KAL",
+      "country": "Greece"
+    },
+    {
+      "name": "LEROS",
+      "code": "LER",
+      "country": "Greece"
+    },
+    {
+      "name": "PATMOS",
+      "code": "PMS",
+      "country": "Greece"
+    },
+    {
+      "name": "TILOS",
+      "code": "THL",
+      "country": "Greece"
+    },
+    {
+      "name": "NISYROS",
+      "code": "NIS",
+      "country": "Greece"
+    },
+    {
+      "name": "KASTELLORIZO",
+      "code": "KAZ",
+      "country": "Greece"
+    },
+    {
+      "name": "PIRAEUS",
+      "code": "PIR",
+      "country": "Greece"
+    },
+    {
+      "name": "AG. EFSTRATIOS",
+      "code": "AES",
+      "country": "Greece"
+    },
+    {
+      "name": "AG.MARINA (LEROS)",
+      "code": "AGM",
+      "country": "Greece"
+    },
+    {
+      "name": "CHIOS",
+      "code": "CHI",
+      "country": "Greece"
+    },
+    {
+      "name": "CHRISOMILEA (FOURNOI)",
+      "code": "CHR",
+      "country": "Greece"
+    },
+    {
+      "name": "FOURNI",
+      "code": "FOU",
+      "country": "Greece"
+    },
+    {
+      "name": "KARLOVASSI",
+      "code": "KAR",
+      "country": "Greece"
+    },
+    {
+      "name": "KAVALA",
+      "code": "KAV",
+      "country": "Greece"
+    },
+    {
+      "name": "LIMNOS",
+      "code": "LMN",
+      "country": "Greece"
+    },
+    {
+      "name": "LIPSI",
+      "code": "LIP",
+      "country": "Greece"
+    },
+    {
+      "name": "MITILINI (LESBOS)",
+      "code": "LES",
+      "country": "Greece"
+    },
+    {
+      "name": "MYKONOS",
+      "code": "JMK",
+      "country": "Greece"
+    },
+    {
+      "name": "OINOUSSES",
+      "code": "INO",
+      "country": "Greece"
+    },
+    {
+      "name": "PAROS",
+      "code": "PAS",
+      "country": "Greece"
+    },
+    {
+      "name": "PYTHAGORIO",
+      "code": "PYT",
+      "country": "Greece"
+    },
+    {
+      "name": "RODOS",
+      "code": "RHO",
+      "country": "Greece"
+    },
+    {
+      "name": "SYROS",
+      "code": "JSY",
+      "country": "Greece"
+    },
+    {
+      "name": "THESSALONIKI",
+      "code": "SKG",
+      "country": "Greece"
+    },
+    {
+      "name": "THIMAINA (FOURNOI)",
+      "code": "THY",
+      "country": "Greece"
+    },
+    {
+      "name": "TINOS",
+      "code": "TIN",
+      "country": "Greece"
+    },
+    {
+      "name": "VATHI (SAMOS)",
+      "code": "BTH",
+      "country": "Greece"
+    }
+  ]
+}

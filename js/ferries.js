@@ -29,13 +29,18 @@ const state = {
   chromeDensity: 'compact', // compact | comfortable
   agendaGroup: 'day', // day | direction
   weekSplit: 'dual', // dual | rows
+  monthOtherDays: true,
+  palette: {},
+  palSel: [],
+  palFocus: '',
+  confirmClose: true,
   showTripPicker: false,
   nowMode: false,
   boardMode: false,
   /** Desktop only: filters sidebar collapsed via ⚙ (default visible). */
   filtersCollapsed: false,
   dataUpdated: '',
-  /** Next Pick button goes to this slot when set ('out' | 'in'). */
+  /** Next Pick forced into this slot after the user clicks Outbound/Return. Null = auto by direction. */
   pickArm: null,
   syncWeekScroll: true,
   outFrom: '00:00',
@@ -44,7 +49,7 @@ const state = {
   inTo: '23:59',
   sidebar: 'left',
   exportFormats: ['csv'],
-  tripPicks: { out: null, in: null },
+  tripPicks: { out: null, in: null, via: [] },
   /** Per-view board fit + text size (week / month / vessels / agenda). */
   viewChrome: {
     agenda: { fit: 'scroll', font: 14 },
@@ -936,7 +941,7 @@ function vesselBlockHtml(vessel, legs) {
   for (const p of ports) {
     html += `<tr><td>${escapeHtml(p.port)}</td><td>${escapeHtml(p.arrival || '—')}</td><td>${escapeHtml(p.departure || '—')}</td></tr>`;
   }
-  html += '</tbody></table></div>';
+  html += '</tbody></table><p class="muted fh-vessel-hint">— = no call time at this port</p></div>';
   return html;
 }
 
@@ -1033,9 +1038,10 @@ function renderVessels(rows) {
 function setFetchUi(running) {
   state.fetching = running;
   if (loadBtn) loadBtn.disabled = running;
-  fetchBtn.textContent = running ? 'Stop' : 'Fetch';
+  if (fetchBtn) fetchBtn.textContent = running ? 'Stop' : 'Fetch';
   const busy = document.getElementById('fh-data-busy');
   if (busy) busy.hidden = !running;
+  document.getElementById('fh-tab-data')?.classList.toggle('is-busy', running);
   if (!running) {
     fetchAbort = null;
     clearFetchProgress();
@@ -1073,16 +1079,6 @@ function endDateRaw() {
   return e;
 }
 
-/** True if End looks like a view-derived week/month span of focus (safe to clear). */
-function endIsDerivedSpan(focus, end) {
-  if (!end || end === focus) return true;
-  const mon = weekStartISO(focus);
-  const sun = addDaysISO(mon, 6);
-  const m1 = `${focus.slice(0, 8)}01`;
-  const mLast = monthEndISO(focus);
-  return end === sun || end === mLast || (focus === mon && end === sun) || (focus === m1 && end === mLast);
-}
-
 /**
  * Board load/render range from stable focus + view.
  * Week/Month ignore End. Agenda/Vessels use focus→End (empty End ⇒ single day).
@@ -1098,7 +1094,11 @@ function effectiveBoardRange(view = state.view) {
   }
   if (v === 'month') {
     const from = `${focus.slice(0, 8)}01`;
-    return { from, to: monthEndISO(from), focus };
+    const to = monthEndISO(from);
+    if (state.monthOtherDays !== false) {
+      return { from: weekStartISO(from), to: addDaysISO(weekStartISO(to), 6), focus };
+    }
+    return { from, to, focus };
   }
   let from = focus;
   let to = endRaw || from;
@@ -1106,11 +1106,67 @@ function effectiveBoardRange(view = state.view) {
   return { from, to, focus };
 }
 
+function fmtShortDay(iso) {
+  const d = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+function clampEndToStart() {
+  const from = focusDate();
+  const end = endDateRaw();
+  if (end && end < from) dateEndEl.value = from;
+}
+
+function syncNavTitles() {
+  const prev = document.getElementById('fh-prev');
+  const next = document.getElementById('fh-next');
+  if (!prev || !next) return;
+  const v = normalizeView(state.view);
+  let unit = 'day';
+  if (v === 'week') unit = 'week';
+  else if (v === 'month') unit = 'month';
+  else {
+    const end = endDateRaw();
+    const from = focusDate();
+    if (end && end !== from && end >= from) unit = `${daysBetween(from, end) + 1} days`;
+  }
+  prev.title = `Previous ${unit}`;
+  next.title = `Next ${unit}`;
+}
+
 function syncEndVisibility() {
   const wrap = document.getElementById('fh-date-end-wrap');
-  if (!wrap) return;
-  const show = state.view === 'agenda' || state.view === 'vessels';
-  wrap.hidden = !show;
+  const x = document.getElementById('fh-date-end-x');
+  const cap = document.getElementById('fh-span-caption');
+  const v = normalizeView(state.view);
+  const show = v === 'agenda' || v === 'vessels';
+  const fields = document.getElementById('fh-date-end-fields');
+  if (wrap) wrap.hidden = false;
+  if (fields) fields.hidden = !show;
+  if (x) {
+    const on = show && !!endDateRaw();
+    x.hidden = !on;
+    x.classList.toggle('always', on);
+  }
+  if (cap) {
+    if (v === 'week') {
+      const from = weekStartISO(focusDate());
+      const to = addDaysISO(from, 6);
+      cap.hidden = false;
+      cap.textContent = `${fmtShortDay(from)} – ${fmtShortDay(to)}`;
+    } else if (v === 'month') {
+      cap.hidden = false;
+      cap.textContent = new Date(`${focusDate().slice(0, 7)}-01T12:00:00`).toLocaleDateString(undefined, {
+        month: 'long',
+        year: 'numeric',
+      });
+    } else {
+      cap.hidden = true;
+      cap.textContent = '';
+    }
+  }
+  syncNavTitles();
 }
 
 /** Fetch/Clear range — independent of board When. */
@@ -1127,6 +1183,30 @@ function ensureFetchDatesDefaulted() {
   if (!fetchFromEl) return;
   if (!fetchFromEl.value) fetchFromEl.value = dateEl.value || todayISO();
   if (fetchToEl && !fetchToEl.value) fetchToEl.value = dateEndEl.value || fetchFromEl.value;
+}
+
+function useWhenFetchDates() {
+  if (!fetchFromEl) return;
+  const r = effectiveBoardRange();
+  fetchFromEl.value = r.from || dateEl.value || todayISO();
+  if (fetchToEl) fetchToEl.value = r.to || fetchFromEl.value;
+  savePrefs();
+}
+
+function syncDataSideHint() {
+  const el = document.getElementById('fh-data-side-hint');
+  if (!el) return;
+  const hubs = selectedValues(originsEl);
+  const hub = (hubs.length ? hubs : ['Rhodes']).join(', ');
+  el.textContent = `Fetch uses Hub from Filters (${hub}) · these dates · independent of When.`;
+}
+
+function bindDialogBackdrop(dlg) {
+  if (!dlg || dlg.dataset.backdropBound === '1') return;
+  dlg.dataset.backdropBound = '1';
+  dlg.addEventListener('click', (ev) => {
+    if (ev.target === dlg) dlg.close();
+  });
 }
 
 function daysFromToday(iso) {
@@ -1175,14 +1255,6 @@ function applyChromeDensity() {
   document.body.classList.toggle('fh-chrome-compact', compact);
   document.body.classList.toggle('fh-chrome-comfortable', !compact);
   syncSegGroup('data-chrome-density', state.chromeDensity);
-  const dataMenu = document.getElementById('fh-data-menu');
-  const jumpMenu = document.getElementById('fh-jump-menu');
-  if (!compact) {
-    dataMenu?.setAttribute('open', '');
-    jumpMenu?.removeAttribute('open');
-  } else {
-    dataMenu?.removeAttribute('open');
-  }
   syncStickyTop();
 }
 
@@ -1202,12 +1274,321 @@ function syncWeekScrollUi() {
 }
 
 function applyPickArm() {
-  if (state.pickArm !== 'out' && state.pickArm !== 'in') {
-    state.pickArm = !state.tripPicks.out ? 'out' : !state.tripPicks.in ? 'in' : 'out';
-  }
   document.querySelectorAll('.fh-trip-bar-slot').forEach((el) => {
     el.classList.toggle('is-armed', el.dataset.slot === state.pickArm);
   });
+}
+
+const PAL_TOKENS = [
+  { id: '--sea-deep', label: 'Sea deep', tip: 'Header and chrome fill' },
+  { id: '--sea-mid', label: 'Sea mid', tip: 'Active tabs, links, mid teal' },
+  { id: '--foam', label: 'Foam', tip: 'Light text on teal chrome' },
+  { id: '--sand', label: 'Sand', tip: 'Atmosphere glow' },
+  { id: '--ink', label: 'Ink', tip: 'Body text' },
+  { id: '--accent', label: 'Accent', tip: 'Highlights and TV/now accents' },
+  { id: '--err', label: 'Error', tip: 'Errors and warnings' },
+  { id: '--fh-canvas', label: 'Canvas', tip: 'Page behind the board and sidebar' },
+  { id: '--fh-surface', label: 'Board', tip: 'Board and table surface' },
+  { id: '--fh-panel', label: 'Panel', tip: 'Sidebar and drawer fill' },
+  { id: '--fh-line', label: 'Line', tip: 'Borders and table grid' },
+];
+
+function palHex(raw) {
+  const s = String(raw || '').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+  if (/^#[0-9a-fA-F]{3}$/.test(s)) return `#${[...s.slice(1)].map((c) => c + c).join('')}`.toLowerCase();
+  const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (!m) return '';
+  return `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function palRoot() {
+  return document.body?.classList.contains('fh-page') ? document.body : document.documentElement;
+}
+
+function palComputed(token) {
+  return palHex(getComputedStyle(palRoot()).getPropertyValue(token)) || '#000000';
+}
+
+function palValue(token) {
+  const over = palHex(state.palette?.[token]);
+  return over || palComputed(token);
+}
+
+function applyPalette() {
+  const pal = state.palette && typeof state.palette === 'object' ? state.palette : {};
+  const decls = PAL_TOKENS.map((t) => {
+    const hex = palHex(pal[t.id]);
+    return hex ? `${t.id}:${hex}` : '';
+  }).filter(Boolean);
+  let el = document.getElementById('fh-palette');
+  if (!el) {
+    el = document.createElement('style');
+    el.id = 'fh-palette';
+    document.head.appendChild(el);
+  }
+  const body = decls.map((d) => `${d} !important`).join(';');
+  el.textContent = decls.length ? `:root, html body.fh-page{${body}}` : '';
+}
+
+function applyConfirmClose() {
+  const wrap = document.getElementById('fh-confirm-close-wrap');
+  if (wrap) wrap.hidden = !window.pywebview;
+}
+
+let palHitTimer = 0;
+
+function clearPalHighlight() {
+  document.querySelectorAll('.fh-pal-hit').forEach((el) => el.classList.remove('fh-pal-hit'));
+}
+
+function dismissPaletteSel() {
+  clearTimeout(palHitTimer);
+  palHitTimer = 0;
+  state.palFocus = '';
+  state.palSel = [];
+  clearPalHighlight();
+  renderPaletteUi();
+}
+
+function armPalHitTimer() {
+  clearTimeout(palHitTimer);
+  palHitTimer = setTimeout(dismissPaletteSel, 5000);
+}
+
+function palCopyStatus(msg) {
+  const el = document.getElementById('fh-pal-status');
+  if (!el) return;
+  el.hidden = !msg;
+  el.textContent = msg || '';
+}
+
+async function palCopyHex(hex) {
+  try {
+    await navigator.clipboard.writeText(hex);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = hex;
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+function palVarSelectors(token) {
+  const needle = `var(${token}`;
+  const sels = [];
+  for (const sheet of document.styleSheets) {
+    let rules;
+    try {
+      rules = sheet.cssRules;
+    } catch {
+      continue;
+    }
+    for (const rule of rules || []) {
+      if (!rule.selectorText || !rule.cssText || !rule.cssText.includes(needle)) continue;
+      sels.push(rule.selectorText);
+    }
+  }
+  return sels;
+}
+
+function highlightPalette(token) {
+  clearPalHighlight();
+  clearTimeout(palHitTimer);
+  palHitTimer = 0;
+  if (!token) return;
+  const hex = palValue(token);
+  const rgb = (() => {
+    const h = hex.replace('#', '');
+    return `rgb(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)})`;
+  })();
+  document.querySelectorAll('[data-pal]').forEach((el) => {
+    if ((el.dataset.pal || '').split(/\s+/).includes(token)) el.classList.add('fh-pal-hit');
+  });
+  for (const sel of palVarSelectors(token)) {
+    try {
+      document.querySelectorAll(sel).forEach((el) => {
+        if (el === document.documentElement) return;
+        el.classList.add('fh-pal-hit');
+      });
+    } catch {
+      /* invalid selector */
+    }
+  }
+  const scan = document.querySelectorAll(
+    '.atmosphere, .app-shell, .fh-top, .fh-top *, .fh-filters, .fh-filters *, .fh-board-span-title, .fh-day-head, .fh-month-head, .fh-month-cell, .fh-week-vdual-h, .fh-week-rows-h, .seg-btn, .ghost, .ghost-dark, a',
+  );
+  scan.forEach((el) => {
+    if (el.classList.contains('fh-pal-hit')) return;
+    const cs = getComputedStyle(el);
+    if (cs.color === rgb || cs.backgroundColor === rgb || cs.borderTopColor === rgb || cs.outlineColor === rgb) {
+      el.classList.add('fh-pal-hit');
+    }
+  });
+  armPalHitTimer();
+}
+
+function palWrite(tokens, hex, { ui = true } = {}) {
+  const next = palHex(hex);
+  if (!next) return;
+  if (!state.palette) state.palette = {};
+  for (const id of tokens) state.palette[id] = next;
+  applyPalette();
+  savePrefs();
+  if (ui) renderPaletteUi();
+  highlightPalette(state.palFocus);
+}
+
+function palReset(token) {
+  if (!state.palette) state.palette = {};
+  if (token) delete state.palette[token];
+  else state.palette = {};
+  applyPalette();
+  savePrefs();
+  renderPaletteUi();
+  highlightPalette(state.palFocus);
+}
+
+function renderPaletteUi() {
+  const host = document.getElementById('fh-pal-list');
+  if (!host) return;
+  const sel = new Set(state.palSel || []);
+  const focusHex = state.palFocus ? palValue(state.palFocus) : '';
+  host.innerHTML = PAL_TOKENS.map((t) => {
+    const hex = palValue(t.id);
+    const on = sel.has(t.id) || state.palFocus === t.id;
+    const same = !on && focusHex && hex === focusHex;
+    return (
+      `<div class="fh-pal-row${on ? ' is-on' : ''}${same ? ' is-same' : ''}" data-pal-id="${t.id}" title="${t.label} — ${t.tip || ''}">` +
+      `<input type="color" data-pal-color="${t.id}" value="${hex}" aria-label="${t.label} color" title="${t.label} — ${t.tip || ''}" />` +
+      `<input type="text" data-pal-hex="${t.id}" value="${hex}" maxlength="7" spellcheck="false" aria-label="${t.label} hex" title="${t.label} hex" />` +
+      `<button type="button" class="ghost-dark" data-pal-reset="${t.id}" title="Reset ${t.label}">↺</button>` +
+      `</div>`
+    );
+  }).join('');
+}
+
+function bindPaletteUi() {
+  const host = document.getElementById('fh-pal-list');
+  if (!host || host.dataset.bound === '1') return;
+  host.dataset.bound = '1';
+  host.addEventListener('click', (ev) => {
+    const reset = ev.target.closest('[data-pal-reset]');
+    if (reset) {
+      palReset(reset.getAttribute('data-pal-reset'));
+      return;
+    }
+    const row = ev.target.closest('.fh-pal-row');
+    if (!row) return;
+    const id = row.getAttribute('data-pal-id');
+    const ids = PAL_TOKENS.map((t) => t.id);
+    const editing = !!ev.target.closest('[data-pal-color], [data-pal-hex]');
+    if (!editing && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && state.palFocus === id && (state.palSel || []).length <= 1) {
+      dismissPaletteSel();
+      return;
+    }
+    if (ev.shiftKey && state.palFocus) {
+      const a = ids.indexOf(state.palFocus);
+      const b = ids.indexOf(id);
+      const lo = Math.min(a, b);
+      const hi = Math.max(a, b);
+      state.palSel = ids.slice(lo, hi + 1);
+    } else if (ev.ctrlKey || ev.metaKey) {
+      const set = new Set(state.palSel || []);
+      if (set.has(id)) set.delete(id);
+      else set.add(id);
+      state.palSel = [...set];
+      if (!state.palFocus) state.palFocus = id;
+      if (!state.palSel.length) {
+        dismissPaletteSel();
+        return;
+      }
+    } else {
+      state.palSel = [id];
+      state.palFocus = id;
+    }
+    if (!editing) renderPaletteUi();
+    else {
+      const focusHex = state.palFocus ? palValue(state.palFocus) : '';
+      host.querySelectorAll('.fh-pal-row').forEach((r) => {
+        const id2 = r.getAttribute('data-pal-id');
+        const on = (state.palSel || []).includes(id2) || state.palFocus === id2;
+        r.classList.toggle('is-on', on);
+        r.classList.toggle('is-same', !on && !!focusHex && palValue(id2) === focusHex);
+      });
+    }
+    highlightPalette(state.palFocus);
+  });
+  const writeFrom = (ev) => {
+    const color = ev.target.closest('[data-pal-color]');
+    const hexEl = ev.target.closest('[data-pal-hex]');
+    const id = (color || hexEl)?.getAttribute(color ? 'data-pal-color' : 'data-pal-hex');
+    if (!id) return;
+    state.palFocus = id;
+    if (!(state.palSel || []).includes(id)) state.palSel = [id];
+    const hex = palHex(ev.target.value);
+    if (!hex) return;
+    const targets = (state.palSel || []).includes(id) && (state.palSel || []).length > 1 ? state.palSel : [id];
+    palWrite(targets, hex, { ui: ev.type === 'change' });
+  };
+  host.addEventListener('input', writeFrom);
+  host.addEventListener('change', writeFrom);
+  document.getElementById('fh-pal-copy')?.addEventListener('click', async () => {
+    if (!state.palFocus) {
+      palCopyStatus('Click a color first.');
+      return;
+    }
+    const hex = palValue(state.palFocus);
+    const ok = await palCopyHex(hex);
+    palCopyStatus(ok ? `Copied ${hex}` : `Could not copy ${hex}`);
+    setStatus(ok ? `Copied ${hex}` : `Could not copy ${hex}`, !ok);
+  });
+  document.getElementById('fh-pal-apply')?.addEventListener('click', () => {
+    const hex = palValue(state.palFocus || PAL_TOKENS[0].id);
+    const targets = (state.palSel || []).filter((id) => id !== state.palFocus);
+    if (!targets.length) return;
+    palWrite(targets, hex);
+  });
+  document.getElementById('fh-pal-reset-all')?.addEventListener('click', () => palReset());
+  new MutationObserver(() => {
+    applyPalette();
+    renderPaletteUi();
+    highlightPalette(state.palFocus);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-rk-theme'] });
+}
+
+function tripVia() {
+  if (!Array.isArray(state.tripPicks.via)) state.tripPicks.via = [];
+  return state.tripPicks.via;
+}
+
+function tripLegSort(a, b) {
+  return `${a.date || ''} ${a.depart || ''}`.localeCompare(`${b.date || ''} ${b.depart || ''}`);
+}
+
+function tripEndPick() {
+  const chain = [state.tripPicks.out, ...[...tripVia()].sort(tripLegSort)].filter(Boolean);
+  return chain[chain.length - 1] || null;
+}
+
+function tripPickCount() {
+  return (state.tripPicks.out ? 1 : 0) + (state.tripPicks.in ? 1 : 0) + tripVia().length;
+}
+
+function rowIsPicked(r) {
+  return (
+    rowMatchesPick(state.tripPicks.out, r) ||
+    rowMatchesPick(state.tripPicks.in, r) ||
+    tripVia().some((p) => rowMatchesPick(p, r))
+  );
 }
 
 function resolvePickSlot(r) {
@@ -1217,11 +1598,16 @@ function resolvePickSlot(r) {
   const ret = isReturning(r, hubs);
   if (leave && !ret) return 'out';
   if (ret && !leave) return 'in';
-  if ((r.direction || '') === 'in') return 'in';
-  if ((r.direction || '') === 'out') return 'out';
-  if (!state.tripPicks.out) return 'out';
-  if (!state.tripPicks.in) return 'in';
-  return 'out';
+  if (leave && ret) {
+    if (!state.tripPicks.out) return 'out';
+    if (!state.tripPicks.in) return 'in';
+    return 'via';
+  }
+  if (!r.origin || !r.dest) {
+    if ((r.direction || '') === 'in') return 'in';
+    if ((r.direction || '') === 'out') return 'out';
+  }
+  return 'via';
 }
 
 function tripBarSummary(r) {
@@ -1245,6 +1631,7 @@ function applySmartDisplay() {
     vessels: !smart || v === 'vessels',
     'board-fit': !isMobileFilters() && (['week', 'vessels'].includes(v) || monthCal),
     'table-fit': !smart || v === 'agenda',
+    'month-other': !smart || monthCal,
   };
   // Class + hidden: `.fh-check`/`.fh-filter-field { display:flex }` beats bare [hidden].
   document.querySelectorAll('[data-display]').forEach((el) => {
@@ -1256,22 +1643,13 @@ function applySmartDisplay() {
 }
 
 /**
- * Switch view.
- * → Week: Date = Monday of the current focus week (Today / This week for “this” week).
- * Week/Month→Agenda: clear derived End. Week/Month→Vessels: set End to that span.
+ * Switch view. Week/Month only change what's displayed; Agenda From/to stay sticky.
  */
 function applyViewOnly(view) {
   const prev = effectiveBoardRange();
   const next = normalizeView(view);
-  const prevView = normalizeView(state.view);
-  const focus = focusDate();
 
-  // Week/Month only change what's displayed; the picked date (focus) is never rewritten.
-  // Coming back to Agenda/Vessels keeps the rest of the range that was visible.
-  if ((next === 'agenda' || next === 'vessels') && (prevView === 'week' || prevView === 'month')) {
-    dateEndEl.value = prev.to > focus ? prev.to : '';
-  }
-
+  clampEndToStart();
   setView(next);
   const cur = effectiveBoardRange();
   if (cur.from !== prev.from || cur.to !== prev.to) {
@@ -1289,6 +1667,7 @@ function goToday() {
   const v = normalizeView(state.view);
   dateEl.value = t;
   if (v === 'agenda' || v === 'vessels') dateEndEl.value = '';
+  clampEndToStart();
   loadSailings();
 }
 
@@ -1301,6 +1680,7 @@ function goThisWeek() {
   } else {
     dateEl.value = todayISO(); // Week shows this week; Month shows the month containing it
   }
+  clampEndToStart();
   loadSailings();
 }
 
@@ -1313,6 +1693,7 @@ function goThisMonth() {
   } else {
     dateEl.value = t;
   }
+  clampEndToStart();
   loadSailings();
 }
 
@@ -1424,6 +1805,12 @@ async function loadPorts() {
   if (groupEl) groupEl.checked = state.groupVoyages;
   state.vesselsLayout = prefs.vessels_layout === 'week' ? 'week' : 'stack';
   state.monthPane = prefs.month_pane === 'prices' ? 'prices' : 'calendar';
+  state.monthOtherDays = prefs.month_other_days !== false;
+  const monthOtherEl = document.getElementById('fh-month-other');
+  if (monthOtherEl) monthOtherEl.checked = state.monthOtherDays;
+  state.palette = prefs.palette && typeof prefs.palette === 'object' ? { ...prefs.palette } : {};
+  applyPalette();
+  renderPaletteUi();
   state.filtersCollapsed = !!prefs.filters_collapsed;
   state.smartDisplay = prefs.smart_display !== false;
   state.tableFit = prefs.table_fit === 'fit' ? 'fit' : 'natural';
@@ -1440,6 +1827,10 @@ async function loadPorts() {
   document.body.classList.toggle('fh-trip-off', !state.tripTools);
   const ttEl = document.getElementById('fh-trip-tools');
   if (ttEl) ttEl.checked = state.tripTools;
+  state.confirmClose = prefs.confirm_close !== false;
+  const ccEl = document.getElementById('fh-confirm-close');
+  if (ccEl) ccEl.checked = state.confirmClose;
+  applyConfirmClose();
   const fromPref = String(prefs.board_from || '').trim();
   const toPref = String(prefs.board_to || '').trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(fromPref)) dateEl.value = fromPref;
@@ -1810,6 +2201,8 @@ function originDayUnits() {
 
 async function loadSailings({ signal, quiet = false } = {}) {
   const seq = ++loadSeq;
+  clampEndToStart();
+  syncEndVisibility();
   const { q, from, to, originList, direction } = rangeParams();
   if (window.RK && (quiet || !state.sailings.length)) window.RK.skeleton(mainEl, 6);
   if (!quiet) {
@@ -1867,10 +2260,10 @@ async function loadSailings({ signal, quiet = false } = {}) {
     const mode = data.static || isStaticHost() ? ' · cached (static)' : '';
     if (data.static) applyStaticUi(true);
     setStatus(`${state.sailings.length} legs (${nOut} leave / ${nIn} return)${miss}${dirHint}${mode}`);
-    if (!quiet) await loadDisruptions(from);
     if (seq !== loadSeq) return;
     render();
     if (!quiet) {
+      loadDisruptions(from);
       await savePrefs();
       if (!isStaticHost()) {
         await refreshLocalList();
@@ -2014,6 +2407,8 @@ async function savePrefs() {
     group_voyages: state.groupVoyages,
     vessels_layout: state.vesselsLayout || 'stack',
     month_pane: state.monthPane === 'prices' ? 'prices' : 'calendar',
+    month_other_days: !!state.monthOtherDays,
+    palette: state.palette && typeof state.palette === 'object' ? state.palette : {},
     filters_collapsed: !!state.filtersCollapsed,
     smart_display: state.smartDisplay !== false,
     board_fit: viewChrome(chromeViewKey()).fit === 'shrink' ? 'shrink' : 'scroll',
@@ -2026,13 +2421,11 @@ async function savePrefs() {
     week_split: state.weekSplit === 'rows' ? 'rows' : 'dual',
     show_trip_picker: state.showTripPicker !== false,
     trip_tools: state.tripTools !== false,
+    confirm_close: state.confirmClose !== false,
     sidebar: state.sidebar || 'left',
     export_formats: state.exportFormats || savedExportFormats(),
     board_from: focusDate(),
-    board_to:
-      normalizeView(state.view) === 'agenda' || normalizeView(state.view) === 'vessels'
-        ? endDateRaw()
-        : '',
+    board_to: endDateRaw(),
     fetch_from: fetchFromEl?.value || '',
     fetch_to: fetchToEl?.value || '',
     view: normalizeView(state.view),
@@ -2070,7 +2463,7 @@ function applyStaticUi(asStatic = false) {
   }
   document.getElementById('fh-skip')?.closest('label')?.setAttribute('hidden', '');
   document.querySelector('.fh-fetch-range')?.setAttribute('hidden', '');
-  document.getElementById('fh-cache-menu')?.setAttribute('hidden', '');
+  document.querySelector('.fh-cache-acts')?.setAttribute('hidden', '');
   document.getElementById('loc-list')?.closest('details')?.setAttribute('hidden', '');
   document.getElementById('loc-list')?.parentElement?.setAttribute('hidden', '');
 }
@@ -2222,7 +2615,9 @@ async function refreshLocalList() {
         if (!row) return;
         fillLocForm(row);
         syncLocalDatalists();
-        document.getElementById('fh-local-dlg')?.showModal();
+        const dlg = document.getElementById('fh-local-dlg');
+        bindDialogBackdrop(dlg);
+        dlg?.showModal();
       });
     });
   } catch {
@@ -2422,10 +2817,10 @@ function bookingResultsUrl(legs) {
   return `https://www.ferryhopper.com/booking/results?itinerary=${ports.join(',')}&dates=${dates.join(',')}`;
 }
 
-function bookingUrlForPicks(out, ret) {
+function bookingUrlForPicks(out, ret, via = []) {
   const legs = [];
-  for (const r of [out, ret]) {
-    if (!r) continue;
+  const rows = [out, ...[...(via || [])].sort(tripLegSort), ret].filter(Boolean);
+  for (const r of rows) {
     const [dep, arr] = codesFromRow(r);
     if (dep && arr && r.date) legs.push([dep, arr, r.date]);
   }
@@ -2462,8 +2857,7 @@ function rowMatchesPick(p, r) {
 
 function pickMeta(r, extraClass = '') {
   const key = registerPick(r);
-  const picked =
-    rowMatchesPick(state.tripPicks.out, r) || rowMatchesPick(state.tripPicks.in, r);
+  const picked = rowIsPicked(r);
   const cls = [
     extraClass,
     'fh-pickable',
@@ -2497,21 +2891,15 @@ function pickAttr(r, extraClass = '') {
 function updateFiltersBadge() {
   const badge = document.getElementById('fh-filters-badge');
   if (!badge) return;
-  const n = (state.tripPicks.out ? 1 : 0) + (state.tripPicks.in ? 1 : 0);
-  if (n) {
-    badge.hidden = false;
-    badge.textContent = String(n);
-  } else {
-    badge.hidden = true;
-    badge.textContent = '';
-  }
+  badge.hidden = true;
+  badge.textContent = '';
 }
 
 function renderTripSide() {
   const dock = document.getElementById('fh-trip-dock');
   const bar = document.getElementById('fh-trip-bar');
   const toggle = document.getElementById('fh-trip-toggle');
-  const dockOn = state.tripTools !== false && ['agenda', 'week', 'vessels'].includes(normalizeView(state.view));
+  const dockOn = state.tripTools !== false;
   const open = dockOn && !!state.showTripPicker;
   if (dock) dock.hidden = !dockOn;
   if (bar) bar.hidden = !open;
@@ -2519,6 +2907,9 @@ function renderTripSide() {
   if (toggle) {
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     toggle.textContent = open ? 'Trip ▾' : 'Trip ▸';
+    const n = tripPickCount();
+    if (n) toggle.title = `Picked trip · ${n} leg${n === 1 ? '' : 's'}`;
+    else toggle.title = 'Show or hide picked trip';
   }
   applyPickArm();
   updateFiltersBadge();
@@ -2534,11 +2925,23 @@ function renderTripSide() {
           : ''
       }</div>${tripBarSummary(r)}`;
   }
+  const viaEl = document.getElementById('fh-trip-via');
+  if (viaEl) {
+    const via = [...tripVia()].sort(tripLegSort);
+    viaEl.hidden = !via.length;
+    viaEl.innerHTML = via
+      .map(
+        (r, i) => `<div class="fh-trip-via-leg"><div class="fh-trip-bar-slot-head"><h3>Leg ${i + 1}</h3>
+          <button type="button" class="ghost-dark fh-pick-clear" data-clear-via="${i}">Clear</button></div>${tripBarSummary(r)}</div>`,
+      )
+      .join('');
+  }
   const retSlot = document.getElementById('fh-pick-in');
-  if (retSlot && state.tripPicks.out && !state.tripPicks.in) retSlot.insertAdjacentHTML('beforeend', returnSuggestionsHtml(state.tripPicks.out));
+  const endPick = tripEndPick();
+  if (retSlot && endPick && !state.tripPicks.in) retSlot.insertAdjacentHTML('beforeend', returnSuggestionsHtml(endPick));
   const both = document.getElementById('fh-book-selected');
   if (both) {
-    const url = bookingUrlForPicks(state.tripPicks.out, state.tripPicks.in);
+    const url = bookingUrlForPicks(state.tripPicks.out, state.tripPicks.in, tripVia());
     if (url) {
       both.href = url;
       both.textContent = 'Book';
@@ -2656,7 +3059,7 @@ function elBindTripBar() {
       const to = btn.dataset.loadNext;
       if (!to) return;
       if (normalizeView(state.view) !== 'agenda') setView('agenda');
-      const outDay = state.tripPicks.out?.date || focusDate();
+      const outDay = tripEndPick()?.date || state.tripPicks.out?.date || focusDate();
       dateEl.value = outDay;
       dateEndEl.value = to;
       state.pickArm = 'in';
@@ -2668,9 +3071,17 @@ function elBindTripBar() {
   document.querySelectorAll('.fh-pick-clear').forEach((btn) => {
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
+      if (btn.dataset.clearVia != null && btn.dataset.clearVia !== '') {
+        const i = Number(btn.dataset.clearVia);
+        const via = [...tripVia()].sort(tripLegSort);
+        via.splice(i, 1);
+        state.tripPicks.via = via;
+        setStatus('Cleared connecting leg');
+        render();
+        return;
+      }
       const slot = btn.dataset.clear;
       state.tripPicks[slot] = null;
-      state.pickArm = slot;
       setStatus(`Cleared ${slot === 'in' ? 'return' : 'outbound'}`);
       render();
     });
@@ -2680,9 +3091,10 @@ function elBindTripBar() {
     el.dataset.armBound = '1';
     el.addEventListener('click', (ev) => {
       if (ev.target.closest('.fh-pick-clear, a, button')) return;
-      state.pickArm = el.dataset.slot === 'in' ? 'in' : 'out';
+      const slot = el.dataset.slot === 'in' ? 'in' : 'out';
+      state.pickArm = state.pickArm === slot ? null : slot;
       applyPickArm();
-      setStatus(`Next Pick → ${state.pickArm === 'in' ? 'return' : 'outbound'}`);
+      setStatus(state.pickArm ? `Next Pick → ${state.pickArm === 'in' ? 'return' : 'outbound'}` : 'Next Pick → auto by direction');
     });
   });
   const both = document.getElementById('fh-book-selected');
@@ -2695,7 +3107,7 @@ function elBindTripBar() {
         ev.preventDefault();
         return;
       }
-      const hint = bookMatchHint(state.tripPicks.out, state.tripPicks.in);
+      const hint = bookMatchHint(state.tripPicks.out, state.tripPicks.in, tripVia());
       if (hint) setStatus(`On Ferryhopper select:\n${hint}`);
     });
   }
@@ -2707,13 +3119,23 @@ function setTripPick(r) {
     return;
   }
   const slot = resolvePickSlot(r);
-  state.tripPicks[slot] = ensureClientBookUrl({ ...r, direction: slot === 'in' ? 'in' : 'out' });
-  state.pickArm = !state.tripPicks.out ? 'out' : !state.tripPicks.in ? 'in' : slot === 'out' ? 'in' : 'out';
+  const picked = ensureClientBookUrl({
+    ...r,
+    direction: slot === 'in' ? 'in' : slot === 'out' ? 'out' : r.direction || 'out',
+  });
+  if (slot === 'via') {
+    const via = tripVia();
+    if (!via.some((p) => rowMatchesPick(p, picked)) && !rowMatchesPick(state.tripPicks.out, picked) && !rowMatchesPick(state.tripPicks.in, picked)) {
+      via.push(picked);
+    }
+  } else {
+    state.tripPicks[slot] = picked;
+  }
+  state.pickArm = null;
   state.showTripPicker = true;
   savePrefs();
-  setStatus(
-    `Picked ${slot === 'in' ? 'return' : 'outbound'}: ${r.depart || ''} ${r.vessel || ''} ${r.origin || ''}→${r.dest || ''}`,
-  );
+  const label = slot === 'in' ? 'return' : slot === 'out' ? 'outbound' : 'leg';
+  setStatus(`Picked ${label}: ${r.depart || ''} ${r.vessel || ''} ${r.origin || ''}→${r.dest || ''}`);
   render();
 }
 
@@ -3055,12 +3477,14 @@ function bindPickClicks() {
 }
 
 /** Human hint — Ferryhopper results URLs cannot pre-select a vessel/time card. */
-function bookMatchHint(out, ret) {
+function bookMatchHint(out, ret, via = []) {
   const lines = [];
-  for (const [label, r] of [
+  const rows = [
     ['Outbound', out],
+    ...[...(via || [])].sort(tripLegSort).map((r, i) => [`Leg ${i + 1}`, r]),
     ['Return', ret],
-  ]) {
+  ];
+  for (const [label, r] of rows) {
     if (!r) continue;
     lines.push(
       `${label}: ${r.depart || '—'} ${r.vessel || '—'} · ${r.origin || ''}→${r.dest || ''} (${r.date || ''})`,
@@ -3220,6 +3644,34 @@ function weekItemsHtml(ordered) {
   };
 }
 
+function boardSpanTitleHtml(text) {
+  return `<div class="fh-board-span-title">${escapeHtml(text)}</div>`;
+}
+
+function weekTableTitle() {
+  const from = weekStartISO(focusDate());
+  const to = addDaysISO(from, 6);
+  const a = new Date(`${from}T12:00:00`);
+  const b = new Date(`${to}T12:00:00`);
+  if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()) {
+    const mon = a.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+    return `Week of ${a.getDate()}–${b.getDate()} ${mon}`;
+  }
+  return `Week of ${fmtShortDay(from)} – ${fmtShortDay(to)} ${b.getFullYear()}`;
+}
+
+function monthTableTitle() {
+  return new Date(`${focusDate().slice(0, 7)}-01T12:00:00`).toLocaleDateString(undefined, {
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+function monthDaynumHtml(dayNum, n) {
+  const count = n ? `<span class="fh-month-count" title="${n} sailings">${n}</span>` : '';
+  return `<div class="fh-month-daynum"><span class="fh-month-d">${dayNum}</span>${count}</div>`;
+}
+
 function renderWeek(rows) {
   // Always Mon–Sun of the selected week so columns match the loaded cache.
   const from = effectiveBoardRange('week').from;
@@ -3266,7 +3718,7 @@ function renderWeek(rows) {
       html += `<div class="fh-week-rows-cell"><div class="fh-week-col-body">${day.inn.html}</div></div>`;
     }
     html += '</div>';
-    return html;
+    return boardSpanTitleHtml(weekTableTitle()) + html;
   }
   let html =
     '<div class="fh-week-vdual"><div class="fh-week-vdual-lab"></div>' +
@@ -3277,7 +3729,7 @@ function renderWeek(rows) {
     html += `<div class="fh-week-vdual-cell"><div class="fh-week-col-body">${day.inn.html}</div></div>`;
   }
   html += '</div>';
-  return html;
+  return boardSpanTitleHtml(weekTableTitle()) + html;
 }
 
 function monthPaneBar() {
@@ -3291,17 +3743,45 @@ function monthPaneBar() {
   );
 }
 
+function monthPreviewHtml(list, MONTH_PREVIEW) {
+  const shown = list.slice(0, MONTH_PREVIEW);
+  const more = list.length - shown.length;
+  let preview = shown
+    .map((item) =>
+      formatLegBlockHtml(state.groupVoyages ? legValsFromVoyage(item) : legValsFromRow(item), {
+        wrapClass: 'fh-month-leg',
+        pickKey: registerPick(state.groupVoyages ? voyageAsPick(item) : item),
+        stopKeys: state.groupVoyages ? voyageStopKeys(item) : null,
+      }),
+    )
+    .join('');
+  if (more > 0) preview += `<div class="count">+${more}</div>`;
+  return preview;
+}
+
+function monthDayCellHtml(iso, list, { other = false, emptyDash = true } = {}) {
+  const MONTH_PREVIEW = 3;
+  const dayNum = Number(iso.slice(8));
+  const today = iso === todayISO() ? ' is-today' : '';
+  const otherCls = other ? ' is-other' : '';
+  let preview = '';
+  if (list.length) preview = monthPreviewHtml(list, MONTH_PREVIEW);
+  else if (!other && emptyDash) preview = '<div class="count">—</div>';
+  return `<div class="fh-month-cell${otherCls}${today}" data-day="${iso}">${monthDaynumHtml(dayNum, list.length)}${preview}</div>`;
+}
+
 function renderMonth(rows) {
   const pane = state.monthPane === 'prices' ? 'prices' : 'calendar';
+  const title = boardSpanTitleHtml(monthTableTitle());
   if (pane === 'prices') {
-    return monthPaneBar() + monthPriceSummary(rows);
+    return title + monthPaneBar() + monthPriceSummary(rows);
   }
-  const from = effectiveBoardRange('month').from;
-  const base = new Date(from + 'T12:00:00');
-  const y = base.getFullYear();
-  const m = base.getMonth();
-  const first = new Date(y, m, 1);
-  const last = new Date(y, m + 1, 0);
+  const firstIso = `${focusDate().slice(0, 7)}-01`;
+  const lastIso = monthEndISO(firstIso);
+  const first = new Date(`${firstIso}T12:00:00`);
+  const last = new Date(`${lastIso}T12:00:00`);
+  const y = first.getFullYear();
+  const m = first.getMonth();
   const startPad = (first.getDay() + 6) % 7;
   const hubs = hubNames();
   const showDir = 'both';
@@ -3320,26 +3800,28 @@ function renderMonth(rows) {
     .map((h) => `<div class="fh-month-cell muted fh-month-head">${h}</div>`)
     .join('');
   let cells = '';
-  for (let i = 0; i < startPad; i++) cells += '<div class="fh-month-cell muted"></div>';
-  const MONTH_PREVIEW = 3;
+  const otherOn = state.monthOtherDays !== false;
+  if (otherOn) {
+    for (let i = startPad; i > 0; i--) {
+      const iso = addDaysISO(firstIso, -i);
+      cells += monthDayCellHtml(iso, byDay.get(iso) || [], { other: true, emptyDash: false });
+    }
+  } else {
+    for (let i = 0; i < startPad; i++) cells += '<div class="fh-month-cell muted"></div>';
+  }
   for (let day = 1; day <= last.getDate(); day++) {
     const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    const list = byDay.get(iso) || [];
-    const shown = list.slice(0, MONTH_PREVIEW);
-    const more = list.length - shown.length;
-    let preview = shown
-      .map((item) =>
-        formatLegBlockHtml(state.groupVoyages ? legValsFromVoyage(item) : legValsFromRow(item), {
-          wrapClass: 'fh-month-leg',
-          pickKey: registerPick(state.groupVoyages ? voyageAsPick(item) : item),
-          stopKeys: state.groupVoyages ? voyageStopKeys(item) : null,
-        }),
-      )
-      .join('');
-    if (more > 0) preview += `<div class="count">+${more}</div>`;
-    cells += `<div class="fh-month-cell" data-day="${iso}"><div class="fh-month-daynum">${day}${list.length ? ` · ${list.length}` : ''}</div>${preview || '<div class="count">—</div>'}</div>`;
+    cells += monthDayCellHtml(iso, byDay.get(iso) || []);
   }
-  return `${monthPaneBar()}<div class="fh-month fh-month-detail">${heads}${cells}</div>`;
+  if (otherOn) {
+    const filled = startPad + last.getDate();
+    const trail = (7 - (filled % 7)) % 7;
+    for (let i = 1; i <= trail; i++) {
+      const iso = addDaysISO(lastIso, i);
+      cells += monthDayCellHtml(iso, byDay.get(iso) || [], { other: true, emptyDash: false });
+    }
+  }
+  return `${title}${monthPaneBar()}<div class="fh-month fh-month-detail">${heads}${cells}</div>`;
 }
 
 function priceNumbers(p) {
@@ -3364,8 +3846,10 @@ function corridorLabel(origin, dest, hubs) {
  */
 function monthPriceSummary(rows) {
   const hubs = hubNames();
+  const monthKey = `${focusDate().slice(0, 7)}`;
   const by = new Map();
   for (const r of rows) {
+    if (r.date && !String(r.date).startsWith(monthKey)) continue;
     const o = r.origin || '—';
     const d = r.dest || '—';
     const ao = portKey(o);
@@ -3690,6 +4174,7 @@ function openFormatDialog(tableData, { prefer, formats } = {}) {
     dlg.close();
   });
   dlg.addEventListener('close', () => dlg.remove());
+  bindDialogBackdrop(dlg);
   dlg.showModal();
 }
 
@@ -3722,14 +4207,27 @@ function doPrintView() {
   window.print();
 }
 
-function openExportDialog() {
+function alertsAsTable() {
+  const day = disruptState.day || focusDate();
+  const items = disruptState.items || [];
+  return {
+    cols: ['Date', 'Title', 'Body'],
+    rows: items.map((it) => [day, it.title || '', it.body || '']),
+  };
+}
+
+function openExportDialog({ source } = {}) {
   const existing = document.getElementById('fh-export-dlg');
   if (existing) existing.remove();
   const saved = savedExportFormats();
+  const startSrc = source === 'alerts' ? 'alerts' : 'sailings';
   const dlg = document.createElement('dialog');
   dlg.id = 'fh-export-dlg';
   dlg.className = 'fh-format-dlg';
   dlg.innerHTML = `<h3>Export</h3>
+    <p class="muted">Source</p>
+    <label><input type="radio" name="src" value="sailings"${startSrc === 'sailings' ? ' checked' : ''} /> Sailings</label>
+    <label><input type="radio" name="src" value="alerts"${startSrc === 'alerts' ? ' checked' : ''} /> Alerts</label>
     <p class="muted">Copy formats (remembered)</p>
     <label><input type="checkbox" name="fmt" value="csv"${saved.includes('csv') ? ' checked' : ''} /> CSV</label>
     <label><input type="checkbox" name="fmt" value="tsv"${saved.includes('tsv') ? ' checked' : ''} /> TSV</label>
@@ -3742,19 +4240,26 @@ function openExportDialog() {
     </div>`;
   document.body.appendChild(dlg);
   const picked = () => [...dlg.querySelectorAll('input[name=fmt]:checked')].map((el) => el.value);
+  const srcOf = () => dlg.querySelector('input[name=src]:checked')?.value || 'sailings';
   dlg.querySelector('[data-act=close]').addEventListener('click', () => dlg.close());
   dlg.querySelector('[data-act=preview]').addEventListener('click', () => {
     persistExportFormats(picked());
     dlg.close();
+    if (srcOf() === 'alerts') {
+      openFormatDialog(alertsAsTable(), { formats: picked() });
+      return;
+    }
     doPrintView();
   });
   dlg.querySelector('[data-act=copy]').addEventListener('click', () => {
     const fmts = picked();
     persistExportFormats(fmts);
+    const table = srcOf() === 'alerts' ? alertsAsTable() : viewExportTable();
     dlg.close();
-    openFormatDialog(viewExportTable(), { formats: fmts });
+    openFormatDialog(table, { formats: fmts });
   });
   dlg.addEventListener('close', () => dlg.remove());
+  bindDialogBackdrop(dlg);
   dlg.showModal();
 }
 
@@ -3788,6 +4293,7 @@ function bindWeekScrollSync() {
 async function openDetails(tripId) {
   const dlg = document.getElementById('fh-detail');
   const body = document.getElementById('fh-detail-body');
+  bindDialogBackdrop(dlg);
   body.textContent = 'Loading…';
   dlg.showModal();
   try {
@@ -3816,6 +4322,8 @@ function goPrev() {
     dateEl.value = addDaysISO(focus, -1);
     dateEndEl.value = '';
   }
+  clampEndToStart();
+  syncEndVisibility();
   loadSailings();
 }
 
@@ -3835,6 +4343,8 @@ function goNext() {
     dateEl.value = addDaysISO(focus, 1);
     dateEndEl.value = '';
   }
+  clampEndToStart();
+  syncEndVisibility();
   loadSailings();
 }
 
@@ -3849,12 +4359,15 @@ document.querySelectorAll('[data-view]').forEach((btn) => {
 loadBtn?.addEventListener('click', () => {
   if (state.fetching) return;
   loadSailings();
-  document.getElementById('fh-cache-menu')?.removeAttribute('open');
 });
-fetchBtn.addEventListener('click', () => runSequentialFetch());
+fetchBtn?.addEventListener('click', () => runSequentialFetch());
 document.getElementById('fh-export')?.addEventListener('click', () => openExportDialog());
+document.getElementById('fh-disrupt-export')?.addEventListener('click', () => {
+  disruptDlg?.close();
+  openExportDialog({ source: 'alerts' });
+});
 
-/** Outside click / Esc / swipe-down for chrome ▾ menus (Cache, Jump, Data). */
+/** Outside click / Esc / swipe-down for chrome ▾ menus (Cache). */
 function bindDismissableMenu(menu, { panelSel = '.fh-menu-panel', allowWhen } = {}) {
   if (!menu) return;
   const close = () => menu.removeAttribute('open');
@@ -3894,18 +4407,6 @@ function bindDismissableMenu(menu, { panelSel = '.fh-menu-panel', allowWhen } = 
     y0 = null;
   });
 }
-bindDismissableMenu(document.getElementById('fh-cache-menu'));
-bindDismissableMenu(document.getElementById('fh-jump-menu'));
-bindDismissableMenu(document.getElementById('fh-data-menu'), {
-  panelSel: '.fh-data-panel',
-  allowWhen: () => state.chromeDensity === 'compact',
-});
-/* Comfortable: keep Data panel "open"; block summary toggle. */
-document.getElementById('fh-data-menu')?.addEventListener('toggle', (ev) => {
-  if (state.chromeDensity === 'comfortable' && !ev.target.open) {
-    ev.target.setAttribute('open', '');
-  }
-});
 /* Month Calendar|Prices toggle + "Print prices" (own page; installed app can't print the shell). */
 mainEl.addEventListener('click', (ev) => {
   const paneBtn = ev.target.closest('[data-month-pane]');
@@ -3952,6 +4453,7 @@ document.getElementById('fh-q-x')?.addEventListener('click', () => {
 });
 document.getElementById('fh-date-end-x')?.addEventListener('click', () => {
   dateEndEl.value = '';
+  syncEndVisibility();
   savePrefs();
   loadSailings();
 });
@@ -3986,11 +4488,9 @@ document.getElementById('about-btn')?.addEventListener('click', () => {
 });
 document.getElementById('fh-clear-cache')?.addEventListener('click', () => {
   clearCacheSlice();
-  document.getElementById('fh-cache-menu')?.removeAttribute('open');
 });
 document.getElementById('fh-clear-all-cache')?.addEventListener('click', () => {
   clearAllSailingCache();
-  document.getElementById('fh-cache-menu')?.removeAttribute('open');
 });
 document.getElementById('fh-group')?.addEventListener('change', (e) => {
   state.groupVoyages = !!e.target.checked;
@@ -4005,6 +4505,11 @@ document.querySelectorAll('[data-vessels-layout]').forEach((btn) => {
     applySmartDisplay();
     render();
   });
+});
+document.getElementById('fh-confirm-close')?.addEventListener('change', (e) => {
+  state.confirmClose = !!e.target.checked;
+  savePrefs();
+  applyConfirmClose();
 });
 document.getElementById('fh-trip-tools')?.addEventListener('change', (e) => {
   state.tripTools = !!e.target.checked;
@@ -4261,31 +4766,34 @@ document.getElementById('fh-today')?.addEventListener('click', () => {
   if (state.fetching) return;
   goToday();
 });
-const goWeekJump = () => {
+document.getElementById('fh-this-week')?.addEventListener('click', () => {
   if (state.fetching) return;
   goThisWeek();
-  document.getElementById('fh-jump-menu')?.removeAttribute('open');
-};
-const goMonthJump = () => {
+});
+document.getElementById('fh-this-month')?.addEventListener('click', () => {
   if (state.fetching) return;
   goThisMonth();
-  document.getElementById('fh-jump-menu')?.removeAttribute('open');
-};
-document.getElementById('fh-this-week')?.addEventListener('click', goWeekJump);
-document.getElementById('fh-this-month')?.addEventListener('click', goMonthJump);
-document.getElementById('fh-jump-week')?.addEventListener('click', goWeekJump);
-document.getElementById('fh-jump-month')?.addEventListener('click', goMonthJump);
+});
+document.getElementById('fh-month-other')?.addEventListener('change', (e) => {
+  state.monthOtherDays = !!e.target.checked;
+  savePrefs();
+  loadSailings({ quiet: true });
+});
 document.getElementById('loc-add')?.addEventListener('click', addLocalSailing);
 document.getElementById('loc-new')?.addEventListener('click', () => clearLocForm());
 document.getElementById('fh-local-open')?.addEventListener('click', () => {
   clearLocForm();
   syncLocalDatalists();
-  document.getElementById('fh-local-dlg')?.showModal();
+  const dlg = document.getElementById('fh-local-dlg');
+  bindDialogBackdrop(dlg);
+  dlg?.showModal();
 });
 
 originsEl.addEventListener('change', async () => {
   updateListSelectionUi(originsEl);
+  syncDataSideHint();
   await loadConnections();
+  await loadSailings();
   await savePrefs();
 });
 destsEl.addEventListener('change', () => {
@@ -4314,8 +4822,12 @@ function isMobileFilters() {
   return filtersMq.matches;
 }
 
+function drawerTabOf(tab) {
+  return tab === 'display' || tab === 'data' || tab === 'palette' ? tab : 'filters';
+}
+
 function setDrawerTab(tab) {
-  const next = tab === 'display' ? 'display' : 'filters';
+  const next = drawerTabOf(tab);
   document.querySelectorAll('.fh-side-tab').forEach((btn) => {
     const on = btn.dataset.tab === next;
     btn.classList.toggle('active', on);
@@ -4323,8 +4835,12 @@ function setDrawerTab(tab) {
   });
   const displayPanel = document.getElementById('fh-panel-display');
   const filtersPanel = document.getElementById('fh-panel-filters');
+  const palettePanel = document.getElementById('fh-panel-palette');
+  const dataPanel = document.getElementById('fh-panel-data');
   if (displayPanel) displayPanel.hidden = next !== 'display';
   if (filtersPanel) filtersPanel.hidden = next !== 'filters';
+  if (palettePanel) palettePanel.hidden = next !== 'palette';
+  if (dataPanel) dataPanel.hidden = next !== 'data';
   try {
     localStorage.setItem('fh_drawer_tab', next);
   } catch {
@@ -4354,7 +4870,7 @@ function setFiltersOpen(open, { persist = true } = {}) {
   if (open) {
     let tab = 'filters';
     try {
-      tab = localStorage.getItem('fh_drawer_tab') === 'display' ? 'display' : 'filters';
+      tab = drawerTabOf(localStorage.getItem('fh_drawer_tab'));
     } catch {
       /* ignore */
     }
@@ -4387,6 +4903,13 @@ filtersToggle?.addEventListener('click', () => {
 });
 filtersScrim?.addEventListener('click', closeFiltersDrawer);
 document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && state.palFocus) {
+    const tag = (ev.target && ev.target.tagName) || '';
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+      dismissPaletteSel();
+      return;
+    }
+  }
   if (ev.key === 'Escape' && isMobileFilters() && document.body.classList.contains('fh-filters-open')) {
     closeFiltersDrawer();
   }
@@ -4399,7 +4922,7 @@ document.querySelectorAll('.fh-side-tab').forEach((btn) => {
   btn.addEventListener('click', () => setDrawerTab(btn.dataset.tab));
 });
 try {
-  setDrawerTab(localStorage.getItem('fh_drawer_tab') === 'display' ? 'display' : 'filters');
+  setDrawerTab(drawerTabOf(localStorage.getItem('fh_drawer_tab')));
 } catch {
   setDrawerTab('filters');
 }
@@ -4540,6 +5063,15 @@ function syncStickyTop() {
     );
   } else {
     document.documentElement.style.removeProperty('--fh-month-pane-h');
+  }
+  const spanTitle = mainEl?.querySelector('.fh-board-span-title');
+  if (spanTitle) {
+    document.documentElement.style.setProperty(
+      '--fh-board-span-h',
+      `${Math.ceil(spanTitle.getBoundingClientRect().height)}px`,
+    );
+  } else {
+    document.documentElement.style.removeProperty('--fh-board-span-h');
   }
 }
 
@@ -4711,6 +5243,14 @@ function initExtras() {
     window.RK.themeControl(document.getElementById('fh-theme'));
     window.RK.whatsNew('ferries', '2026.11', 'Now button, calendar export, return suggestions, board mode and dark mode.');
   }
+  applyPalette();
+  renderPaletteUi();
+  bindPaletteUi();
+  bindDialogBackdrop(document.getElementById('fh-detail'));
+  bindDialogBackdrop(document.getElementById('fh-local-dlg'));
+  syncDataSideHint();
+  window.addEventListener('pywebviewready', applyConfirmClose);
+  applyConfirmClose();
 }
 
 /** Deep links: ?date=YYYY-MM-DD&view=agenda&q=vessel&board=1&now=1 */
@@ -4736,6 +5276,8 @@ function applyUrlParams() {
 
 async function init() {
   const urlOpts = applyUrlParams();
+  if (!dateEl.value) dateEl.value = todayISO();
+  ensureFetchDatesDefaulted();
   initExtras();
   const manager = await probeManagerApi();
   applyStaticUi(!manager);
@@ -4749,17 +5291,23 @@ async function init() {
   syncStickyTop();
   window.addEventListener('resize', syncStickyTop);
   dateEl.addEventListener('change', () => {
+    clampEndToStart();
+    syncEndVisibility();
     savePrefs();
     loadSailings();
   });
   dateEndEl.addEventListener('change', () => {
+    clampEndToStart();
+    syncEndVisibility();
     savePrefs();
     loadSailings();
   });
   fetchFromEl?.addEventListener('change', () => savePrefs());
   fetchToEl?.addEventListener('change', () => savePrefs());
+  document.getElementById('fh-fetch-when')?.addEventListener('click', () => useWhenFetchDates());
   try {
     await loadPorts();
+    syncDataSideHint();
     await loadConnections();
     // Saved prefs load with the ports; a deep link wins over them.
     if (urlOpts.date) {
@@ -4774,7 +5322,7 @@ async function init() {
     setStatus(String(e.message || e), true);
   } finally {
     try {
-      setDrawerTab(localStorage.getItem('fh_drawer_tab') === 'display' ? 'display' : 'filters');
+      setDrawerTab(drawerTabOf(localStorage.getItem('fh_drawer_tab')));
     } catch {
       setDrawerTab('filters');
     }

@@ -1,13 +1,16 @@
 # NEXT_COMMIT
 
-Version: 0.31.0
-SemVer Recommendation: MINOR — ships-only Live; folder is docs/ for GH Pages
-Suggested Commit Message: feat: ships-only Live, drop planes, docs GH Pages tree
+| Key | Value |
+|-----|-------|
+| Version | |
+| SemVer | PATCH — startup freeze |
+| Message | fix: Ferries paints dates and board without waiting on pywebview js_api |
 
 | File | Action | Purpose |
 |------|--------|---------|
-| js/data/planes.js | delete | Remove planes client |
-| js/main.js | update | Ships-only Live |
-| js/config.js | update | Drop PLANES/AIRPORT/airline ops |
-| js/ui/table.js | update | Drop plane columns |
-| manifest.webmanifest | update | Ships/ports wording |
+| js/ferries.js | edit | No js_api; dates first; render before disruptions |
+| js/api.js | edit | Health probe 4s timeout |
+| js/publish.js | edit | No git fetch on boot |
+| js/nav.js | edit | Cache-bust publish.js |
+| ferries.html | edit | Stamp |
+| NEXT_COMMIT.md | edit | Live log |

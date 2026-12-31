@@ -17,7 +17,7 @@ if ('serviceWorker' in navigator && IS_LOCAL_TEST) {
 
 /* Publish (commit + push) — only when the site is served from this computer. */
 if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
-  import('./publish.js').then((m) => m.initPublish()).catch(() => {});
+  import('./publish.js?v=nofetch1').then((m) => m.initPublish()).catch(() => {});
 }
 
 /* Top bar: Rhodes apps rose, then the site logo + short name (home), then the page links, About right. */
